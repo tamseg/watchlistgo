@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/episode.dart';
 import '../models/series_info.dart';
 
 enum LoadStatus { loading, ready, unavailable }
@@ -17,6 +18,9 @@ class PublicDocuments {
 
   Stream<Loaded<SeriesInfo>> seriesInfo(int tmdbId) =>
       _watch('seriesInfo/$tmdbId', SeriesInfo.fromJson);
+
+  Stream<Loaded<SeriesEpisodes>> seriesEpisodes(int tmdbId) =>
+      _watch('seriesEpisodes/$tmdbId', SeriesEpisodes.fromJson);
 
   Stream<Loaded<T>> _watch<T>(
     String path,
