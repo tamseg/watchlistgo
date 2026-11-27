@@ -4,14 +4,19 @@ const fs = require('fs');
 const path = require('path');
 const {
   deriveSeriesInfo,
+  seriesEpisodes,
   summarizeAnilist,
   diffNotifications,
   seasonLabel,
 } = require('../tv/derive');
 
-function derive(name, onlyTvmazeId) {
+function fixture(name) {
   const file = path.join(__dirname, 'fixtures', `${name}.json`);
-  const f = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function derive(name, onlyTvmazeId) {
+  const f = fixture(name);
   return deriveSeriesInfo({
     details: f.details,
     shows: f.shows.filter(s => !onlyTvmazeId || s.show.id === onlyTvmazeId),
@@ -244,4 +249,51 @@ test('a different film notifies', () => {
   assert.deepEqual(diffNotifications(before, after), [
     'No new season yet, but a movie is coming: Two',
   ]);
+});
+
+test('linked shows list their episodes oldest show first', () => {
+  const list = seriesEpisodes(fixture(30984));
+  assert.deepEqual(
+    list.shows.map(s => s.tvmazeId),
+    [1905, 80375],
+  );
+  const firstOfSecond = list.episodes.findIndex(e => e.show === 80375);
+  assert.ok(list.episodes.slice(0, firstOfSecond).every(e => e.show === 1905));
+  assert.ok(list.episodes.slice(firstOfSecond).every(e => e.show === 80375));
+});
+
+test('the episode list keeps specials and every episode ID once', () => {
+  const f = fixture(30984);
+  const list = seriesEpisodes(f);
+  const total = f.shows.reduce((sum, s) => sum + s.episodes.length, 0);
+  assert.equal(list.episodes.length, total);
+  assert.equal(new Set(list.episodes.map(e => e.id)).size, total);
+  assert.ok(list.episodes.some(e => e.type === 'significant_special'));
+  assert.ok(list.episodes.some(e => e.number === null));
+});
+
+test('every saved episode list fits in one Firestore document', () => {
+  const dir = path.join(__dirname, 'fixtures');
+  for (const file of fs.readdirSync(dir)) {
+    const list = seriesEpisodes(fixture(path.basename(file, '.json')));
+    assert.ok(JSON.stringify(list).length < 500 * 1024, file);
+  }
+});
+
+test('regular episodes come in season order, then specials by air date', () => {
+  const { episodes } = seriesEpisodes(fixture(30984));
+  for (const show of [1905, 80375]) {
+    const own = episodes.filter(e => e.show === show);
+    const firstSpecial = own.findIndex(e => e.type !== 'regular');
+    const regular = firstSpecial < 0 ? own : own.slice(0, firstSpecial);
+    const specials = firstSpecial < 0 ? [] : own.slice(firstSpecial);
+    assert.ok(specials.every(e => e.type !== 'regular'));
+    regular.slice(1).forEach((e, i) => {
+      const p = regular[i];
+      assert.ok(e.season > p.season || e.number > p.number, `${e.id}`);
+    });
+    specials.slice(1).forEach((e, i) => {
+      assert.ok(e.airdate >= specials[i].airdate, `${e.id}`);
+    });
+  }
 });

@@ -2,12 +2,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { refreshDue, anilistDue, resolveNewFollow } = require('../tv/refresh');
 
-const dbWithInfo = exists => ({
-  doc: () => ({ get: async () => ({ exists }) }),
+const now = new Date('2026-11-26T12:00:00Z');
+const recent = new Date('2026-11-26T10:00:00Z');
+const fresh = {
+  tvmazeIds: [1],
+  refreshedAt: recent,
+  next: null,
+  backdropPath: '/b.jpg',
+  episodesSavedAt: recent,
+};
+
+const dbWithInfo = info => ({
+  doc: () => ({ get: async () => ({ exists: !!info, data: () => info }) }),
 });
 
 test('removing or keeping a show does not resolve it', async () => {
-  const db = dbWithInfo(false);
+  const db = dbWithInfo(undefined);
   const following = { removed: false };
   const removed = { removed: true };
   const call = (before, after) =>
@@ -17,35 +27,36 @@ test('removing or keeping a show does not resolve it', async () => {
   assert.equal(await call(following, following), false);
 });
 
-test('a new show is not resolved once the hourly cap is used up', async () => {
+async function followAsked(info) {
+  let asked = false;
   const resolved = await resolveNewFollow({
-    db: dbWithInfo(false),
-    tmdbId: 1,
-    before: undefined,
-    after: { removed: false },
-    allowed: async () => false,
-  });
-  assert.equal(resolved, false);
-});
-
-test('a new follow of a known show is not resolved again', async () => {
-  const resolved = await resolveNewFollow({
-    db: dbWithInfo(true),
+    db: dbWithInfo(info),
     tmdbId: 1,
     before: { removed: true },
     after: { removed: false },
+    now,
+    allowed: async () => {
+      asked = true;
+      return false;
+    },
   });
   assert.equal(resolved, false);
+  return asked;
+}
+
+test('a new show is not resolved once the hourly cap is used up', async () => {
+  assert.equal(await followAsked(undefined), true);
 });
 
-const now = new Date('2026-11-26T12:00:00Z');
-const recent = new Date('2026-11-26T10:00:00Z');
-const fresh = {
-  tvmazeIds: [1],
-  refreshedAt: recent,
-  next: null,
-  backdropPath: '/b.jpg',
-};
+test('following an up-to-date known show does not refresh it', async () => {
+  assert.equal(await followAsked(fresh), false);
+});
+
+test('following a known show with no episode list refreshes it', async () => {
+  const { episodesSavedAt, ...old } = fresh;
+  assert.equal(await followAsked(old), true);
+});
+
 const none = new Set();
 
 test('a show seen for the first time is due', () => {
@@ -62,6 +73,11 @@ test('a show TVmaze reports as updated is due', () => {
 
 test('a show saved before backdrops were stored is due', () => {
   const { backdropPath, ...old } = fresh;
+  assert.equal(refreshDue(old, none, now), true);
+});
+
+test('a show saved before episode lists were stored is due', () => {
+  const { episodesSavedAt, ...old } = fresh;
   assert.equal(refreshDue(old, none, now), true);
 });
 

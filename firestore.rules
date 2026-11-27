@@ -67,6 +67,10 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    match /seriesEpisodes/{tmdbId} {
+      allow read: if true;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

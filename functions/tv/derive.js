@@ -57,6 +57,41 @@ function releasedEpisodes(episodes, now) {
   ).length;
 }
 
+const byPremiere = shows =>
+  [...shows].sort((a, b) =>
+    (a.show.premiered ?? '').localeCompare(b.show.premiered ?? ''),
+  );
+
+const isRegular = e => e.type === 'regular';
+const airOrder = e => e.airstamp ?? e.airdate ?? '￿';
+
+function episodeOrder(a, b) {
+  if (isRegular(a) !== isRegular(b)) return isRegular(a) ? -1 : 1;
+  if (!isRegular(a)) return airOrder(a).localeCompare(airOrder(b));
+  return a.season - b.season || (a.number ?? 0) - (b.number ?? 0);
+}
+
+function seriesEpisodes({ details, shows }) {
+  const ordered = byPremiere(shows);
+  return {
+    tmdbId: details.id,
+    shows: ordered.map(s => ({ tvmazeId: s.show.id, name: s.show.name })),
+    episodes: ordered.flatMap(s =>
+      [...s.episodes].sort(episodeOrder).map(e => ({
+        id: e.id,
+        show: s.show.id,
+        season: e.season,
+        number: e.number ?? null,
+        type: e.type,
+        name: e.name ?? null,
+        airstamp: e.airstamp ?? null,
+        airdate: e.airdate || null,
+        runtime: e.runtime ?? null,
+      })),
+    ),
+  };
+}
+
 function deriveSeriesInfo({ details, shows, anilist, now }) {
   const nowIso = now.toISOString();
   const today = nowIso.slice(0, 10);
@@ -64,9 +99,7 @@ function deriveSeriesInfo({ details, shows, anilist, now }) {
   const aired = e =>
     e.airstamp ? e.airstamp <= nowIso : !!e.airdate && e.airdate <= today;
 
-  const ordered = [...shows].sort((a, b) =>
-    (a.show.premiered ?? '').localeCompare(b.show.premiered ?? ''),
-  );
+  const ordered = byPremiere(shows);
   const primary = ordered.at(-1);
   const regular = ordered.flatMap(s =>
     s.episodes
@@ -319,6 +352,7 @@ module.exports = {
   releasedEpisodes,
   tmdbReleasedEpisodes,
   deriveSeriesInfo,
+  seriesEpisodes,
   summarizeAnilist,
   upcomingReleases,
   diffNotifications,

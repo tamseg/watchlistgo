@@ -1,4 +1,4 @@
-const { resolveNewFollow } = require('./refresh');
+const { resolveNewFollow, refreshDue } = require('./refresh');
 const { takeQuota } = require('./quota');
 
 const HOUR = 3600 * 1000;
@@ -35,11 +35,11 @@ async function requestSeries({
   });
   if (touched) await batch.commit();
 
-  const missing = ids.filter((_, i) => !infos[i].exists);
-  const wanted = Math.min(missing.length, MAX_NEW_PER_CALL);
+  const due = ids.filter((_, i) => refreshDue(infos[i].data(), new Set(), now));
+  const wanted = Math.min(due.length, MAX_NEW_PER_CALL);
   const granted = wanted ? await takeQuota(db, wanted, now) : 0;
   let resolved = 0;
-  for (const tmdbId of missing.slice(0, granted)) {
+  for (const tmdbId of due.slice(0, granted)) {
     try {
       const after = { removed: false };
       if (await resolveNewFollow({ db, tmdbId, after, now })) resolved++;
@@ -47,7 +47,7 @@ async function requestSeries({
       log(`Failed to resolve requested series ${tmdbId}: ${e.message}`);
     }
   }
-  return { resolved, deferred: missing.length - resolved };
+  return { resolved, deferred: due.length - resolved };
 }
 
 module.exports = { requestSeries, validIds };

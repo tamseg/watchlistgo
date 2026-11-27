@@ -6,6 +6,7 @@ const { isFollowing, followedSeriesIds } = require('./followers');
 const { takeQuota } = require('./quota');
 const {
   deriveSeriesInfo,
+  seriesEpisodes,
   summarizeAnilist,
   upcomingReleases,
   diffNotifications,
@@ -31,6 +32,7 @@ function refreshDue(prev, updatedIds, now) {
   if (!prev) return true;
   const today = now.toISOString().slice(0, 10);
   if (prev.mappingWarning || !('backdropPath' in prev)) return true;
+  if (!prev.episodesSavedAt) return true;
   if (prev.tvmazeIds?.some(id => updatedIds.has(String(id)))) return true;
   if (prev.next?.precision === 'day' && prev.next.date <= today) return true;
   return olderThan(prev.refreshedAt, FULL_REFRESH_AGE, now);
@@ -102,7 +104,12 @@ async function refreshShow({
   });
   const backdropPath = resolved.details.backdrop_path ?? null;
 
-  await ref.set({
+  const batch = db.batch();
+  batch.set(db.collection('seriesEpisodes').doc(String(tmdbId)), {
+    ...seriesEpisodes({ details: resolved.details, shows: resolved.shows }),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  batch.set(ref, {
     ...info,
     backdropPath,
     mappedBy: resolved.mappedBy ?? null,
@@ -114,8 +121,10 @@ async function refreshShow({
       ? now
       : (prev?.anilistCheckedAt ?? null),
     refreshedAt: now,
+    episodesSavedAt: now,
     updatedAt: FieldValue.serverTimestamp(),
   });
+  await batch.commit();
   await saveReleases(
     db,
     upcomingReleases({ details: resolved.details, shows: resolved.shows, now }),
@@ -128,6 +137,31 @@ async function refreshShow({
   }));
 }
 
+async function notifyFollowers(db, notifications, { dryRun = false, log }) {
+  for (const n of notifications) {
+    if (dryRun) {
+      log(`[dry run] ${n.title}: ${n.body}`);
+      continue;
+    }
+    try {
+      const fids = await followerFids(db, 'series', n.tmdbId);
+      if (fids.length) {
+        await sendPush({
+          fids,
+          title: `📺 ${n.title}`,
+          body: n.body,
+          type: 'tv',
+          id: n.tmdbId,
+          imagePath: n.backdropPath,
+        });
+      }
+      log(`${n.title}: ${n.body} (${fids.length})`);
+    } catch (e) {
+      log(`Failed to notify ${n.title}: ${e.message}`);
+    }
+  }
+}
+
 async function resolveNewFollow({
   db,
   tmdbId,
@@ -135,12 +169,23 @@ async function resolveNewFollow({
   after,
   now,
   allowed = async () => true,
+  log = console.log,
 }) {
   if (!isFollowing(after) || isFollowing(before)) return false;
-  const ref = db.doc(`seriesInfo/${tmdbId}`);
-  if ((await ref.get()).exists) return false;
-  if (!(await allowed())) return false;
   const at = now ?? new Date();
+  const ref = db.doc(`seriesInfo/${tmdbId}`);
+  const prev = (await ref.get()).data();
+  if (prev && !refreshDue(prev, new Set(), at)) return false;
+  if (!(await allowed())) return false;
+  if (prev) {
+    const withAnilist = anilistDue(prev, at);
+    await notifyFollowers(
+      db,
+      await refreshShow({ db, tmdbId, prev, withAnilist, now: at }),
+      { log },
+    );
+    return true;
+  }
   await refreshShow({
     db,
     tmdbId,
@@ -211,28 +256,7 @@ async function refreshSeries({
   }
 
   log(`Refreshed ${refreshed} of ${ids.length} followed series.`);
-  for (const n of notifications) {
-    if (dryRun) {
-      log(`[dry run] ${n.title}: ${n.body}`);
-      continue;
-    }
-    try {
-      const fids = await followerFids(db, 'series', n.tmdbId);
-      if (fids.length) {
-        await sendPush({
-          fids,
-          title: `📺 ${n.title}`,
-          body: n.body,
-          type: 'tv',
-          id: n.tmdbId,
-          imagePath: n.backdropPath,
-        });
-      }
-      log(`${n.title}: ${n.body} (${fids.length})`);
-    } catch (e) {
-      log(`Failed to notify ${n.title}: ${e.message}`);
-    }
-  }
+  await notifyFollowers(db, notifications, { dryRun, log });
   return notifications;
 }
 
