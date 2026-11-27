@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import '../theme/app_theme.dart';
 
 class ActionMenuItem {
   final IconData icon;
   final String label;
+  final String? subtitle;
   final VoidCallback onTap;
   final bool destructive;
 
@@ -10,6 +12,7 @@ class ActionMenuItem {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.subtitle,
     this.destructive = false,
   });
 
@@ -85,11 +88,37 @@ class _ActionMenuState extends State<ActionMenu>
     _overlayEntry = null;
   }
 
+  bool get _fitsBelow {
+    final box = context.findRenderObject() as RenderBox;
+    final buttonBottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final screenBottom =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).bottom;
+    final menuHeight = widget.items.fold<double>(
+      0,
+      (sum, item) => sum + (item.subtitle == null ? 50 : 68),
+    );
+    return buttonBottom + menuHeight / 2 < screenBottom;
+  }
+
   OverlayEntry _createOverlayEntry() {
+    final below = _fitsBelow;
+    final topBar = MediaQuery.paddingOf(context).top + kToolbarHeight;
     return OverlayEntry(
       builder: (context) => Stack(
         children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: topBar,
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => _closeMenu(),
+            ),
+          ),
           Positioned.fill(
+            top: topBar,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _closeMenu,
@@ -97,21 +126,26 @@ class _ActionMenuState extends State<ActionMenu>
             ),
           ),
           Positioned(
-            width: 200,
             child: CompositedTransformFollower(
               link: _layerLink,
               showWhenUnlinked: false,
               targetAnchor: Alignment.centerLeft,
-              followerAnchor: Alignment.centerRight,
-              offset: const Offset(4, 14),
+              followerAnchor: below
+                  ? Alignment.centerRight
+                  : Alignment.bottomRight,
+              offset: Offset(4, below ? 14 : 0),
               child: ScaleTransition(
                 scale: _expandAnimation,
-                alignment: Alignment.topRight,
+                alignment: below ? Alignment.topRight : Alignment.bottomRight,
                 child: FadeTransition(
                   opacity: _expandAnimation,
                   child: Material(
                     color: Colors.transparent,
                     child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 200,
+                        maxWidth: 300,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12.0),
@@ -126,11 +160,14 @@ class _ActionMenuState extends State<ActionMenu>
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12.0),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final item in widget.items) _buildItem(item),
-                          ],
+                        child: IntrinsicWidth(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final item in widget.items) _buildItem(item),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -154,12 +191,28 @@ class _ActionMenuState extends State<ActionMenu>
           children: [
             Icon(item.icon, color: color, size: 20),
             const SizedBox(width: 12),
-            Text(
-              item.label,
-              style: TextStyle(
-                color: color,
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.label,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  if (item.subtitle case final subtitle?)
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppTheme.secondaryTextColor,
+                        fontSize: 13,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
