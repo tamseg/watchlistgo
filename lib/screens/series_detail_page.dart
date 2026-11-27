@@ -30,8 +30,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   final TMDBService _tmdbService = TMDBService();
   final _scroll = ScrollController();
   final _collapse = ValueNotifier(0.0);
-  bool _revealNext = true;
+  final _tabsStuck = ValueNotifier(false);
+  double _episodesOffset = 0;
   double _contentStart = 0;
+  double _contentEnd = 0;
   bool? _following;
   _SeriesView _view = _SeriesView.overview;
 
@@ -45,6 +47,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     _scroll.addListener(() {
       final range = AppTheme.backdropHeight - kToolbarHeight;
       _collapse.value = (_scroll.offset / range).clamp(0.0, 1.0);
+      _tabsStuck.value = _following == true && _scroll.offset >= _tabsPinOffset;
     });
   }
 
@@ -62,6 +65,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   void dispose() {
     _scroll.dispose();
     _collapse.dispose();
+    _tabsStuck.dispose();
     super.dispose();
   }
 
@@ -96,61 +100,68 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
 
     return CustomScrollView(
       controller: _scroll,
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverAppBar(
-          pinned: true,
-          expandedHeight: AppTheme.backdropHeight,
-          backgroundColor: pageColor,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            icon: SvgPicture.asset(
-              'assets/arrow_left.svg',
-              width: 24,
-              height: 24,
-            ),
-          ),
-          title: _CollapseFade(
-            progress: _collapse,
-            interval: const Interval(0.5, 0.9),
-            fadeIn: true,
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.darkTextColor,
+        ValueListenableBuilder<bool>(
+          valueListenable: _tabsStuck,
+          builder: (context, tabsStuck, _) => SliverAppBar(
+            pinned: true,
+            expandedHeight: AppTheme.backdropHeight,
+            backgroundColor: pageColor,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: tabsStuck
+                ? 0
+                : AppTheme.scrolledUnderElevation,
+            shadowColor: AppTheme.scrolledUnderShadowColor,
+            leading: IconButton(
+              onPressed: () => Navigator.maybePop(context),
+              icon: SvgPicture.asset(
+                'assets/arrow_left.svg',
+                width: 24,
+                height: 24,
               ),
             ),
-          ),
-          flexibleSpace: Stack(
-            fit: StackFit.expand,
-            children: [
-              _CollapseFade(
-                progress: _collapse,
-                interval: const Interval(0.2, 0.8),
-                child: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.pin,
-                  background: Padding(
-                    padding: EdgeInsets.only(top: statusBarHeight),
-                    child: _buildBackdropHeader(
-                      backdropUrl,
-                      LogoWidget.pickLogo(images),
-                      title,
+            title: _CollapseFade(
+              progress: _collapse,
+              interval: const Interval(0.5, 0.9),
+              fadeIn: true,
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.darkTextColor,
+                ),
+              ),
+            ),
+            flexibleSpace: Stack(
+              fit: StackFit.expand,
+              children: [
+                _CollapseFade(
+                  progress: _collapse,
+                  interval: const Interval(0.2, 0.8),
+                  child: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.pin,
+                    background: Padding(
+                      padding: EdgeInsets.only(top: statusBarHeight),
+                      child: _buildBackdropHeader(
+                        backdropUrl,
+                        LogoWidget.pickLogo(images),
+                        title,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: statusBarHeight,
-                child: ColoredBox(color: pageColor),
-              ),
-            ],
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: statusBarHeight,
+                  child: ColoredBox(color: pageColor),
+                ),
+              ],
+            ),
           ),
         ),
         SliverToBoxAdapter(child: _buildSummary(data)),
@@ -173,45 +184,77 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             return const SliverToBoxAdapter(child: SizedBox.shrink());
           },
         ),
-        if (_view == _SeriesView.episodes)
-          EpisodeList(
-            seriesId: widget.seriesId,
-            repository: RepositoryScope.of(context),
-            watch: () => PublicDocuments().seriesEpisodes(widget.seriesId),
-            revealNext: _revealNext,
-          )
-        else
+        if (_following == true)
+          SliverVisibility(
+            visible: _view == _SeriesView.episodes,
+            maintainState: true,
+            sliver: EpisodeList(
+              seriesId: widget.seriesId,
+              repository: RepositoryScope.of(context),
+              watch: () => PublicDocuments().seriesEpisodes(widget.seriesId),
+              revealNext: true,
+            ),
+          ),
+        if (_view == _SeriesView.overview)
           SliverToBoxAdapter(
             child: _buildOverview(data, heading: _following != true),
           ),
         SliverLayoutBuilder(
-          builder: (context, constraints) => SliverToBoxAdapter(
-            child: SizedBox(height: _bottomSpace(constraints)),
-          ),
+          builder: (context, constraints) {
+            _contentEnd = constraints.precedingScrollExtent;
+            return SliverToBoxAdapter(
+              child: SizedBox(height: _bottomSpace(constraints)),
+            );
+          },
         ),
       ],
     );
   }
 
   double get _selectorHeight =>
-      _following == true ? ViewSelectorSize.large.height + 1 : 0;
+      _following == true ? ViewSelectorSize.large.height : 0;
 
-  double _bottomSpace(SliverConstraints constraints) {
+  double get _bottomPadding => MediaQuery.paddingOf(context).bottom + 24;
+
+  double _bottomSpace(SliverConstraints constraints) =>
+      math.max(_bottomPadding, constraints.remainingPaintExtent);
+
+  void _scrollTo(double target) => _scroll.animateTo(
+    target,
+    duration: const Duration(milliseconds: 300),
+    curve: Curves.easeInOut,
+  );
+
+  void _settle() {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    final natural = _contentEnd + _bottomPadding - position.viewportDimension;
+    final target = math.max(0.0, natural);
+    if (position.pixels > target) _scrollTo(target);
+  }
+
+  void _restoreEpisodes() {
+    if (!_scroll.hasClients) return;
+    final target = math.min(_episodesOffset, _scroll.position.maxScrollExtent);
+    if (target != _scroll.offset) _scrollTo(target);
+  }
+
+  double get _tabsPinOffset {
     final topBar = MediaQuery.viewPaddingOf(context).top + kToolbarHeight;
-    final content = constraints.precedingScrollExtent - _contentStart;
-    final visible =
-        constraints.viewportMainAxisExtent - topBar - _selectorHeight;
-    final padding = MediaQuery.paddingOf(context).bottom + 24;
-    return math.max(padding, visible - content);
+    return _contentStart - _selectorHeight - topBar;
   }
 
   void _select(_SeriesView view) {
     if (view == _view) return;
-    _revealNext = false;
-    final topBar = MediaQuery.viewPaddingOf(context).top + kToolbarHeight;
-    final pinned = _contentStart - _selectorHeight - topBar;
+    if (_scroll.hasClients && _view == _SeriesView.episodes) {
+      _episodesOffset = _scroll.offset;
+    }
+    final pinned = _tabsPinOffset;
     if (_scroll.hasClients && _scroll.offset > pinned) _scroll.jumpTo(pinned);
     setState(() => _view = view);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => view == _SeriesView.episodes ? _restoreEpisodes() : _settle(),
+    );
   }
 
   Widget _buildSummary(Map<String, dynamic> data) {
@@ -452,25 +495,19 @@ class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
 
   const _ViewSelectorHeader({required this.color, required this.selector});
 
-  double get _height => selector.size.height + 1;
+  @override
+  double get minExtent => selector.size.height;
 
   @override
-  double get minExtent => _height;
-
-  @override
-  double get maxExtent => _height;
+  double get maxExtent => selector.size.height;
 
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) {
-    return ColoredBox(
+    return Material(
       color: color,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(padding: const EdgeInsets.only(left: 16), child: selector),
-          const Divider(height: 1),
-        ],
-      ),
+      elevation: overlaps || shrink > 0 ? AppTheme.scrolledUnderElevation : 0,
+      shadowColor: AppTheme.scrolledUnderShadowColor,
+      child: Padding(padding: const EdgeInsets.only(left: 16), child: selector),
     );
   }
 
