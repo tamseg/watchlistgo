@@ -1,13 +1,21 @@
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
-import '../models/series_status.dart';
 import '../models/series_info.dart';
+import '../models/series_status.dart';
 import '../services/public_documents.dart';
 import '../services/tmdb_service.dart';
-import '../widgets/logo_widget.dart';
+import '../widgets/episode_list.dart';
 import '../widgets/loaded_builder.dart';
+import '../widgets/logo_widget.dart';
+import '../widgets/repository_scope.dart';
+import '../widgets/view_selector.dart';
+
+enum _SeriesView { episodes, overview }
 
 class SeriesDetailPage extends StatefulWidget {
   final int seriesId;
@@ -18,130 +26,244 @@ class SeriesDetailPage extends StatefulWidget {
 }
 
 class _SeriesDetailPageState extends State<SeriesDetailPage> {
-  late Future<Map<String, dynamic>?> _seriesData;
-  late Future<Map<String, dynamic>?> _seriesImages;
+  late final Future<List<Map<String, dynamic>?>> _seriesData;
   final TMDBService _tmdbService = TMDBService();
+  final _scroll = ScrollController();
+  final _collapse = ValueNotifier(0.0);
+  bool _revealNext = true;
+  double _contentStart = 0;
+  bool? _following;
+  _SeriesView _view = _SeriesView.overview;
 
   @override
   void initState() {
     super.initState();
-    _seriesData = _tmdbService.getDetails('tv', widget.seriesId);
-    _seriesImages = _tmdbService.getImages('tv', widget.seriesId);
+    _seriesData = Future.wait([
+      _tmdbService.getDetails('tv', widget.seriesId),
+      _tmdbService.getImages('tv', widget.seriesId),
+    ]);
+    _scroll.addListener(() {
+      final range = AppTheme.backdropHeight - kToolbarHeight;
+      _collapse.value = (_scroll.offset / range).clamp(0.0, 1.0);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_following != null) return;
+    final repository = RepositoryScope.of(context);
+    final following = repository.currentSeriesIds.contains(widget.seriesId);
+    _following = following;
+    if (following) _view = _SeriesView.episodes;
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _collapse.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      body: FutureBuilder<List<Map<String, dynamic>?>>(
+        future: _seriesData,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError ||
+              !snapshot.hasData ||
+              snapshot.data![0] == null) {
+            return const Center(child: Text('Error loading details'));
+          }
+          return _buildPage(snapshot.data![0]!, snapshot.data![1]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildPage(Map<String, dynamic> data, Map<String, dynamic>? images) {
+    final title = data['name'] as String? ?? 'Unknown';
+    final backdropPath = data['backdrop_path'];
+    final backdropUrl = backdropPath != null
+        ? 'https://image.tmdb.org/t/p/original$backdropPath'
+        : null;
+    final pageColor = Theme.of(context).scaffoldBackgroundColor;
     final statusBarHeight = MediaQuery.viewPaddingOf(context).top;
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: SvgPicture.asset(
-            'assets/arrow_left.svg',
-            width: 24,
-            height: 24,
+    return CustomScrollView(
+      controller: _scroll,
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: AppTheme.backdropHeight,
+          backgroundColor: pageColor,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: SvgPicture.asset(
+              'assets/arrow_left.svg',
+              width: 24,
+              height: 24,
+            ),
           ),
-        ),
-      ),
-      extendBodyBehindAppBar: true,
-      body: Padding(
-        padding: EdgeInsets.only(top: statusBarHeight),
-        child: FutureBuilder<List<Map<String, dynamic>?>>(
-          future: Future.wait([_seriesData, _seriesImages]),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError ||
-                !snapshot.hasData ||
-                snapshot.data![0] == null) {
-              return const Center(child: Text('Error loading details'));
-            }
-
-            final data = snapshot.data![0]!;
-            final imagesData = snapshot.data![1];
-
-            final title = data['name'] ?? 'Unknown';
-            final overview = data['overview'] ?? 'No description available.';
-            final backdropPath = data['backdrop_path'];
-            final backdropUrl = backdropPath != null
-                ? 'https://image.tmdb.org/t/p/original$backdropPath'
-                : null;
-
-            final logoPick = LogoWidget.pickLogo(imagesData);
-
-            final rating = data['vote_average']?.toStringAsFixed(1) ?? 'N/A';
-            final firstAirDate = data['first_air_date'] ?? 'N/A';
-            final genres =
-                (data['genres'] as List?)?.map((g) => g['name']).join(', ') ??
-                'N/A';
-
-            return SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildBackdropHeader(backdropUrl, logoPick, title),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.star,
-                              color: AppTheme.ratingStarColor,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              rating,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Text('First Aired: $firstAirDate'),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        LoadedBuilder(
-                          watch: () =>
-                              PublicDocuments().seriesInfo(widget.seriesId),
-                          builder: (context, info) => _buildStatus(data, info),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Genres: $genres',
-                          style: const TextStyle(
-                            color: AppTheme.secondaryTextColor,
-                          ),
-                        ),
-                        const Divider(height: 32),
-                        const Text(
-                          'Overview',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          overview,
-                          style: const TextStyle(fontSize: 16, height: 1.5),
-                        ),
-                      ],
+          title: _CollapseFade(
+            progress: _collapse,
+            interval: const Interval(0.5, 0.9),
+            fadeIn: true,
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.darkTextColor,
+              ),
+            ),
+          ),
+          flexibleSpace: Stack(
+            fit: StackFit.expand,
+            children: [
+              _CollapseFade(
+                progress: _collapse,
+                interval: const Interval(0.2, 0.8),
+                child: FlexibleSpaceBar(
+                  collapseMode: CollapseMode.pin,
+                  background: Padding(
+                    padding: EdgeInsets.only(top: statusBarHeight),
+                    child: _buildBackdropHeader(
+                      backdropUrl,
+                      LogoWidget.pickLogo(images),
+                      title,
                     ),
                   ),
-                ],
+                ),
               ),
-            );
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: statusBarHeight,
+                child: ColoredBox(color: pageColor),
+              ),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(child: _buildSummary(data)),
+        if (_following == true)
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _ViewSelectorHeader(
+              color: pageColor,
+              selector: ViewSelector(
+                labels: const ['Episodes', 'Overview'],
+                selected: _view.index,
+                size: ViewSelectorSize.large,
+                onSelected: (i) => _select(_SeriesView.values[i]),
+              ),
+            ),
+          ),
+        SliverLayoutBuilder(
+          builder: (context, constraints) {
+            _contentStart = constraints.precedingScrollExtent;
+            return const SliverToBoxAdapter(child: SizedBox.shrink());
           },
         ),
+        if (_view == _SeriesView.episodes)
+          EpisodeList(
+            seriesId: widget.seriesId,
+            repository: RepositoryScope.of(context),
+            watch: () => PublicDocuments().seriesEpisodes(widget.seriesId),
+            revealNext: _revealNext,
+          )
+        else
+          SliverToBoxAdapter(
+            child: _buildOverview(data, heading: _following != true),
+          ),
+        SliverLayoutBuilder(
+          builder: (context, constraints) => SliverToBoxAdapter(
+            child: SizedBox(height: _bottomSpace(constraints)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  double get _selectorHeight =>
+      _following == true ? ViewSelectorSize.large.height + 1 : 0;
+
+  double _bottomSpace(SliverConstraints constraints) {
+    final topBar = MediaQuery.viewPaddingOf(context).top + kToolbarHeight;
+    final content = constraints.precedingScrollExtent - _contentStart;
+    final visible =
+        constraints.viewportMainAxisExtent - topBar - _selectorHeight;
+    final padding = MediaQuery.paddingOf(context).bottom + 24;
+    return math.max(padding, visible - content);
+  }
+
+  void _select(_SeriesView view) {
+    if (view == _view) return;
+    _revealNext = false;
+    final topBar = MediaQuery.viewPaddingOf(context).top + kToolbarHeight;
+    final pinned = _contentStart - _selectorHeight - topBar;
+    if (_scroll.hasClients && _scroll.offset > pinned) _scroll.jumpTo(pinned);
+    setState(() => _view = view);
+  }
+
+  Widget _buildSummary(Map<String, dynamic> data) {
+    final rating = data['vote_average']?.toStringAsFixed(1) ?? 'N/A';
+    final firstAirDate = data['first_air_date'] ?? 'N/A';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.star, color: AppTheme.ratingStarColor, size: 20),
+              const SizedBox(width: 4),
+              Text(rating, style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(width: 16),
+              Text('First Aired: $firstAirDate'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LoadedBuilder(
+            watch: () => PublicDocuments().seriesInfo(widget.seriesId),
+            builder: (context, info) => _buildStatus(data, info),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverview(Map<String, dynamic> data, {required bool heading}) {
+    final overview = data['overview'] ?? 'No description available.';
+    final genres =
+        (data['genres'] as List?)?.map((g) => g['name']).join(', ') ?? 'N/A';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Genres: $genres',
+            style: const TextStyle(color: AppTheme.secondaryTextColor),
+          ),
+          if (heading) ...[
+            const Divider(height: 32),
+            const Text(
+              'Overview',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(overview, style: const TextStyle(fontSize: 16, height: 1.5)),
+        ],
       ),
     );
   }
@@ -296,4 +418,65 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       ),
     );
   }
+}
+
+class _CollapseFade extends StatelessWidget {
+  final ValueListenable<double> progress;
+  final Interval interval;
+  final bool fadeIn;
+  final Widget child;
+
+  const _CollapseFade({
+    required this.progress,
+    required this.interval,
+    required this.child,
+    this.fadeIn = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double>(
+      valueListenable: progress,
+      builder: (context, value, child) {
+        final t = interval.transform(value);
+        return Opacity(opacity: fadeIn ? t : 1 - t, child: child);
+      },
+      child: child,
+    );
+  }
+}
+
+class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
+  final Color color;
+  final ViewSelector selector;
+
+  const _ViewSelectorHeader({required this.color, required this.selector});
+
+  double get _height => selector.size.height + 1;
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) {
+    return ColoredBox(
+      color: color,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(padding: const EdgeInsets.only(left: 16), child: selector),
+          const Divider(height: 1),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_ViewSelectorHeader old) =>
+      old.color != color ||
+      old.selector.selected != selector.selected ||
+      old.selector.labels != selector.labels;
 }
