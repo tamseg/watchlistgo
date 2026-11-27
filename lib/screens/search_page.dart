@@ -125,7 +125,8 @@ class SearchPageState extends State<SearchPage> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: AppTheme.scrolledUnderElevation,
+        shadowColor: AppTheme.scrolledUnderShadowColor,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(84),
           child: Padding(

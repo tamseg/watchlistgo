@@ -54,6 +54,10 @@ class AppTheme {
   static const Color shadowColor = Color(0x0D000000);
   static const Color detailAppBarIconColor = Colors.white;
 
+  // Pinned headers with content scrolled under them
+  static const double scrolledUnderElevation = 3.0;
+  static const Color scrolledUnderShadowColor = Color(0x66000000);
+
   // Backdrop Gradient
   static const Color backdropOverlayDark = Colors.black;
   static const Color backdropOverlayLight = Colors.white;

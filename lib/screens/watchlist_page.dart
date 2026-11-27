@@ -130,7 +130,8 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
             backgroundColor: pageColor,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
-            scrolledUnderElevation: 0,
+            scrolledUnderElevation: AppTheme.scrolledUnderElevation,
+            shadowColor: AppTheme.scrolledUnderShadowColor,
             flexibleSpace: FlexibleSpaceBar(
               centerTitle: false,
               titlePadding: EdgeInsetsDirectional.only(
