@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/series_status.dart';
-import '../services/series_info_service.dart';
-import 'series_info_builder.dart';
+import '../models/series_info.dart';
+import '../services/public_documents.dart';
+import 'loaded_builder.dart';
 import '../services/tmdb_service.dart';
 import '../screens/series_detail_page.dart';
 import 'media_card.dart';
@@ -60,11 +61,14 @@ class _SeriesCardState extends State<SeriesCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return SeriesInfoBuilder(seriesId: widget.seriesId, builder: _buildCard);
+    return LoadedBuilder(
+      watch: () => PublicDocuments().seriesInfo(widget.seriesId),
+      builder: _buildCard,
+    );
   }
 
-  Widget _buildCard(BuildContext context, SeriesInfoState infoState) {
-    final info = infoState.info;
+  Widget _buildCard(BuildContext context, Loaded<SeriesInfo> infoState) {
+    final info = infoState.value;
     return FutureBuilder<Map<String, dynamic>?>(
       future: _seriesData,
       initialData: _tmdbService.peekDetails('tv', widget.seriesId),
@@ -111,7 +115,7 @@ class _SeriesCardState extends State<SeriesCard>
             seriesStatusLine(info, seriesTitle),
             theme,
           );
-        } else if (infoState.status == SeriesInfoStatus.loading) {
+        } else if (infoState.status == LoadStatus.loading) {
           subtitleWidget = _spinner;
         } else if (nextEpisode != null) {
           final s = nextEpisode['season_number'];

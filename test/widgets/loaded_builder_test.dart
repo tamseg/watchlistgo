@@ -1,26 +1,21 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:watchlistgo/models/series_info.dart';
-import 'package:watchlistgo/services/series_info_service.dart';
-import 'package:watchlistgo/widgets/series_info_builder.dart';
+import 'package:watchlistgo/services/public_documents.dart';
+import 'package:watchlistgo/widgets/loaded_builder.dart';
 
-const ready = (
-  status: SeriesInfoStatus.ready,
-  info: SeriesInfo(state: SeriesState.ended),
-);
+const ready = (status: LoadStatus.ready, value: 'data');
 
-Future<StreamController<SeriesInfoState>> pumpBuilder(
+Future<StreamController<Loaded<String>>> pumpBuilder(
   WidgetTester tester,
 ) async {
-  final controller = StreamController<SeriesInfoState>();
+  final controller = StreamController<Loaded<String>>();
   addTearDown(controller.close);
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,
-      child: SeriesInfoBuilder(
-        seriesId: 1,
-        watch: (_) => controller.stream,
+      child: LoadedBuilder<String>(
+        watch: () => controller.stream,
         patience: const Duration(seconds: 30),
         builder: (context, state) => Text(state.status.name),
       ),
@@ -30,9 +25,9 @@ Future<StreamController<SeriesInfoState>> pumpBuilder(
 }
 
 void main() {
-  testWidgets('waits while the show is being resolved', (tester) async {
+  testWidgets('waits while the document is being created', (tester) async {
     final controller = await pumpBuilder(tester);
-    controller.add(loadingSeriesInfo);
+    controller.add(loadingDocument);
     await tester.pumpAndSettle();
     expect(find.text('loading'), findsOneWidget);
 
@@ -55,9 +50,11 @@ void main() {
     expect(find.text('ready'), findsOneWidget);
   });
 
-  testWidgets('an unreadable show is unavailable right away', (tester) async {
+  testWidgets('an unreadable document is unavailable right away', (
+    tester,
+  ) async {
     final controller = await pumpBuilder(tester);
-    controller.add(unavailableSeriesInfo);
+    controller.add(unavailableDocument);
     await tester.pumpAndSettle();
     expect(find.text('unavailable'), findsOneWidget);
   });

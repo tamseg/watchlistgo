@@ -3,10 +3,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
 import '../models/series_status.dart';
-import '../services/series_info_service.dart';
+import '../models/series_info.dart';
+import '../services/public_documents.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/logo_widget.dart';
-import '../widgets/series_info_builder.dart';
+import '../widgets/loaded_builder.dart';
 
 class SeriesDetailPage extends StatefulWidget {
   final int seriesId;
@@ -108,8 +109,9 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        SeriesInfoBuilder(
-                          seriesId: widget.seriesId,
+                        LoadedBuilder(
+                          watch: () =>
+                              PublicDocuments().seriesInfo(widget.seriesId),
                           builder: (context, info) => _buildStatus(data, info),
                         ),
                         const SizedBox(height: 12),
@@ -211,15 +213,15 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     );
   }
 
-  Widget _buildStatus(Map<String, dynamic> data, SeriesInfoState state) {
-    if (state.status == SeriesInfoStatus.loading) {
+  Widget _buildStatus(Map<String, dynamic> data, Loaded<SeriesInfo> state) {
+    if (state.status == LoadStatus.loading) {
       return const SizedBox(
         width: 20,
         height: 20,
         child: CircularProgressIndicator(strokeWidth: 2),
       );
     }
-    final info = state.info;
+    final info = state.value;
     final String summary;
     final List<String> badges;
     if (info != null) {
