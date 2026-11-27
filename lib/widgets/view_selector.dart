@@ -1,33 +1,51 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
-const double viewSelectorHeight = 40.0;
+enum ViewSelectorSize {
+  small(height: 40, fontSize: 15, gap: 24, underline: 2),
+  large(height: 52, fontSize: 20, gap: 32, underline: 3);
+
+  final double height;
+  final double fontSize;
+  final double gap;
+  final double underline;
+
+  const ViewSelectorSize({
+    required this.height,
+    required this.fontSize,
+    required this.gap,
+    required this.underline,
+  });
+}
 
 class ViewSelector extends StatelessWidget {
   final List<String> labels;
-  final List<int> counts;
+  final List<int>? counts;
   final int selected;
   final ValueChanged<int> onSelected;
+  final ViewSelectorSize size;
 
   const ViewSelector({
     super.key,
     required this.labels,
-    required this.counts,
+    this.counts,
     required this.selected,
     required this.onSelected,
+    this.size = ViewSelectorSize.small,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: viewSelectorHeight,
+      height: size.height,
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
             _ViewTab(
               label: labels[i],
-              count: counts[i],
+              count: counts?[i],
               selected: i == selected,
+              size: size,
               onTap: () => onSelected(i),
             ),
         ],
@@ -38,46 +56,53 @@ class ViewSelector extends StatelessWidget {
 
 class _ViewTab extends StatelessWidget {
   final String label;
-  final int count;
+  final int? count;
   final bool selected;
+  final ViewSelectorSize size;
   final VoidCallback onTap;
 
   const _ViewTab({
     required this.label,
     required this.count,
     required this.selected,
+    required this.size,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = selected ? AppTheme.darkTextColor : AppTheme.metaIconColor;
+    final count = this.count;
     final text = TextSpan(
       children: [
         TextSpan(
           text: label,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: size.fontSize,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: color,
           ),
         ),
-        TextSpan(
-          text: '  $count',
-          style: const TextStyle(fontSize: 13, color: AppTheme.metaIconColor),
-        ),
+        if (count != null)
+          TextSpan(
+            text: '  $count',
+            style: TextStyle(
+              fontSize: size.fontSize - 2,
+              color: AppTheme.metaIconColor,
+            ),
+          ),
       ],
     );
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label, $count',
+      label: count == null ? label : '$label, $count',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(right: 24.0),
+          padding: EdgeInsets.only(right: size.gap),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -88,11 +113,12 @@ class _ViewTab extends StatelessWidget {
                   foregroundPainter: _UnderlinePainter(
                     progress: progress,
                     fromLeft: selected,
+                    thickness: size.underline,
                   ),
                   child: child,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: EdgeInsets.only(bottom: size.underline + 2),
                   child: Text.rich(text),
                 ),
               ),
@@ -108,8 +134,13 @@ class _ViewTab extends StatelessWidget {
 class _UnderlinePainter extends CustomPainter {
   final double progress;
   final bool fromLeft;
+  final double thickness;
 
-  const _UnderlinePainter({required this.progress, required this.fromLeft});
+  const _UnderlinePainter({
+    required this.progress,
+    required this.fromLeft,
+    required this.thickness,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -119,10 +150,10 @@ class _UnderlinePainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromLTRBR(
         left,
-        size.height - 2,
+        size.height - thickness,
         left + width,
         size.height,
-        const Radius.circular(1),
+        Radius.circular(thickness / 2),
       ),
       Paint()..color = AppTheme.navActiveColor,
     );
@@ -130,5 +161,7 @@ class _UnderlinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_UnderlinePainter old) =>
-      old.progress != progress || old.fromLeft != fromLeft;
+      old.progress != progress ||
+      old.fromLeft != fromLeft ||
+      old.thickness != thickness;
 }

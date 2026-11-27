@@ -81,7 +81,7 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
     final visible = view == null
         ? widget.items
         : widget.items.where(view.includes).toList();
-    final selectorHeight = view == null ? 0.0 : viewSelectorHeight;
+    final selectorHeight = view == null ? 0.0 : ViewSelectorSize.small.height;
 
     final Widget content;
     if (widget.items.isEmpty) {
@@ -149,7 +149,9 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
             bottom: view == null
                 ? null
                 : PreferredSize(
-                    preferredSize: const Size.fromHeight(viewSelectorHeight),
+                    preferredSize: Size.fromHeight(
+                      ViewSelectorSize.small.height,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.only(left: _contentInset),
                       child: ViewSelector(
