@@ -11,6 +11,12 @@ import 'pending_sync_queue.dart';
 
 enum LinkResult { synced, merged, conflictNeedsConfirmation }
 
+typedef EpisodeUndo = ({
+  int seriesId,
+  Set<int> episodeIds,
+  WatchedEpisodes before,
+});
+
 class WatchlistRepository {
   static const _lastLinkedUidKey = 'lastLinkedUid';
 
@@ -21,12 +27,15 @@ class WatchlistRepository {
   final DateTime Function() _now;
   final Future<void> Function(List<int> ids) _requestSeries;
   final Future<void> Function(List<int> ids) _requestSeriesDaily;
+  final Duration _uploadDelay;
   final PendingSyncQueue _queue = PendingSyncQueue();
   final LibraryStore _store = LibraryStore();
 
   final _seriesController = StreamController<List<int>>.broadcast();
   final _moviesController = StreamController<List<MovieRecord>>.broadcast();
+  final _progressController = StreamController<void>.broadcast();
   StreamSubscription<bool>? _connectivitySub;
+  Timer? _uploadTimer;
 
   Map<int, MovieRecord> _movies = {};
   Map<int, SeriesRecord> _series = {};
@@ -42,7 +51,9 @@ class WatchlistRepository {
     DateTime Function()? now,
     Future<void> Function(List<int> ids)? requestSeries,
     Future<void> Function(List<int> ids)? requestSeriesDaily,
+    Duration uploadDelay = const Duration(milliseconds: 1500),
   }) : _db = db,
+       _uploadDelay = uploadDelay,
        _requestSeries = requestSeries ?? _ignoreRequest,
        _requestSeriesDaily = requestSeriesDaily ?? _ignoreRequest,
        _connectivity = connectivity,
@@ -157,6 +168,7 @@ class WatchlistRepository {
   void _emit() {
     _moviesController.add(currentMovies);
     _seriesController.add(currentSeriesIds);
+    _progressController.add(null);
   }
 
   String? get _uid => _currentUid();
@@ -169,6 +181,7 @@ class WatchlistRepository {
       tmdbId: id,
       title: title ?? existing?.title,
       addedAt: _now(),
+      watched: existing?.watched ?? const {},
     );
     await _changed(TitleKind.series, id);
     if (_uid == null) unawaited(_requestSeries([id]));
@@ -210,6 +223,72 @@ class WatchlistRepository {
       watchedAt: () => status == MovieStatus.watched ? _now() : null,
     );
     await _changed(TitleKind.movie, id);
+  }
+
+  WatchedEpisodes watchedEpisodes(int seriesId) {
+    final series = _series[seriesId];
+    return series == null || series.removed ? const {} : series.watched;
+  }
+
+  Stream<WatchedEpisodes> watchedStream(int seriesId) =>
+      _progressController.stream.map((_) => watchedEpisodes(seriesId));
+
+  Future<EpisodeUndo?> setEpisodesWatched(
+    int seriesId,
+    Iterable<int> episodeIds, {
+    required bool watched,
+    bool timeKnown = true,
+  }) async {
+    final existing = _series[seriesId];
+    if (existing == null || existing.removed) return null;
+    final ids = episodeIds.toSet();
+    final before = {
+      for (final id in ids)
+        if (existing.watched.containsKey(id)) id: existing.watched[id],
+    };
+    final at = timeKnown ? _now() : null;
+    final next = Map.of(existing.watched);
+    for (final id in ids) {
+      if (!watched) {
+        next.remove(id);
+      } else {
+        next.putIfAbsent(id, () => at);
+      }
+    }
+    await _progressChanged(existing, next);
+    return (seriesId: seriesId, episodeIds: ids, before: before);
+  }
+
+  Future<void> undoEpisodes(EpisodeUndo undo) async {
+    final existing = _series[undo.seriesId];
+    if (existing == null || existing.removed) return;
+    final next = Map.of(existing.watched);
+    for (final id in undo.episodeIds) {
+      if (undo.before.containsKey(id)) {
+        next[id] = undo.before[id];
+      } else {
+        next.remove(id);
+      }
+    }
+    await _progressChanged(existing, next);
+  }
+
+  Future<void> _progressChanged(
+    SeriesRecord existing,
+    WatchedEpisodes watched,
+  ) async {
+    final id = existing.tmdbId;
+    _series[id] = existing.copyWith(watched: watched);
+    await _store.saveSeries(_series);
+    _progressController.add(null);
+    await _queue.enqueue(SyncOperation(kind: TitleKind.series, id: id));
+    _uploadTimer?.cancel();
+    _uploadTimer = Timer(_uploadDelay, _uploadQueued);
+  }
+
+  Future<void> _uploadQueued() async {
+    final uid = _uid;
+    if (uid != null && await _connectivity.isConnected) await _flushQueue(uid);
   }
 
   Future<void> _changed(TitleKind kind, int id) async {
@@ -293,7 +372,7 @@ class WatchlistRepository {
       await _queue.enqueue(SyncOperation(kind: TitleKind.movie, id: id));
     }
     for (final id in currentSeriesIds) {
-      _series[id] = _series[id]!.copyWith(removed: true);
+      _series[id] = _series[id]!.copyWith(removed: true, watched: {});
       await _queue.enqueue(SyncOperation(kind: TitleKind.series, id: id));
     }
     await _save();
@@ -312,7 +391,9 @@ class WatchlistRepository {
   }
 
   void dispose() {
+    _uploadTimer?.cancel();
     _connectivitySub?.cancel();
+    _progressController.close();
     _seriesController.close();
     _moviesController.close();
   }

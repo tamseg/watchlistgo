@@ -32,6 +32,9 @@ Map<String, Object?> seriesToFirestore(SeriesRecord record) => {
   'status': record.status.name,
   'removed': record.removed,
   'addedAt': _toTimestamp(record.addedAt),
+  'watched': {
+    for (final e in record.watched.entries) '${e.key}': _toTimestamp(e.value),
+  },
 };
 
 SeriesRecord seriesFromFirestore(Map<String, dynamic> data) => SeriesRecord(
@@ -41,4 +44,8 @@ SeriesRecord seriesFromFirestore(Map<String, dynamic> data) => SeriesRecord(
   removed: data['removed'] as bool? ?? false,
   addedAt: _fromTimestamp(data['addedAt'])!,
   updatedAt: _fromTimestamp(data['updatedAt']),
+  watched: {
+    for (final e in (data['watched'] as Map? ?? const {}).entries)
+      int.parse(e.key as String): _fromTimestamp(e.value),
+  },
 );

@@ -37,14 +37,26 @@ void main() {
       title: 'Breaking Bad',
       removed: true,
       addedAt: DateTime.utc(2026),
+      watched: {101: DateTime.utc(2026, 3, 4, 5), 102: null},
     );
 
-    final copy = seriesFromFirestore(seriesToFirestore(series));
+    final data = seriesToFirestore(series);
+    final copy = seriesFromFirestore(data);
 
     expect(copy.tmdbId, 1396);
     expect(copy.title, 'Breaking Bad');
     expect(copy.status, SeriesStatus.following);
     expect(copy.removed, isTrue);
     expect(copy.updatedAt, isNull);
+    expect(data['watched'], {'101': isA<Timestamp>(), '102': isNull});
+    expect(copy.watched, series.watched);
+  });
+
+  test('a series document without progress reads as nothing watched', () {
+    final data = seriesToFirestore(
+      SeriesRecord(tmdbId: 1, addedAt: DateTime.utc(2026)),
+    )..remove('watched');
+
+    expect(seriesFromFirestore(data).watched, isEmpty);
   });
 }

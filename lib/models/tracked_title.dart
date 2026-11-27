@@ -64,6 +64,8 @@ class MovieRecord {
   );
 }
 
+typedef WatchedEpisodes = Map<int, DateTime?>;
+
 class SeriesRecord {
   final int tmdbId;
   final String? title;
@@ -71,6 +73,7 @@ class SeriesRecord {
   final bool removed;
   final DateTime addedAt;
   final DateTime? updatedAt;
+  final WatchedEpisodes watched;
 
   const SeriesRecord({
     required this.tmdbId,
@@ -79,6 +82,7 @@ class SeriesRecord {
     this.removed = false,
     required this.addedAt,
     this.updatedAt,
+    this.watched = const {},
   });
 
   SeriesRecord copyWith({
@@ -86,6 +90,7 @@ class SeriesRecord {
     SeriesStatus? status,
     bool? removed,
     DateTime? updatedAt,
+    WatchedEpisodes? watched,
   }) => SeriesRecord(
     tmdbId: tmdbId,
     title: title ?? this.title,
@@ -93,6 +98,7 @@ class SeriesRecord {
     removed: removed ?? this.removed,
     addedAt: addedAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    watched: watched ?? this.watched,
   );
 
   Map<String, Object?> toJson() => {
@@ -102,6 +108,9 @@ class SeriesRecord {
     'removed': removed,
     'addedAt': _writeTime(addedAt),
     'updatedAt': _writeTime(updatedAt),
+    'watched': {
+      for (final e in watched.entries) '${e.key}': _writeTime(e.value),
+    },
   };
 
   factory SeriesRecord.fromJson(Map<String, Object?> json) => SeriesRecord(
@@ -111,5 +120,9 @@ class SeriesRecord {
     removed: json['removed'] as bool? ?? false,
     addedAt: _readTime(json['addedAt'])!,
     updatedAt: _readTime(json['updatedAt']),
+    watched: {
+      for (final e in (json['watched'] as Map? ?? const {}).entries)
+        int.parse(e.key as String): _readTime(e.value),
+    },
   );
 }

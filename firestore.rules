@@ -15,6 +15,11 @@ service cloud.firestore {
         || data.watchedAt is timestamp;
     }
 
+    function validWatched(data) {
+      return !('watched' in data)
+        || (data.watched is map && data.watched.size() <= 10000);
+    }
+
     function validFid(data) {
       return !('fid' in data) || (data.fid is string && data.fid.size() < 512);
     }
@@ -58,8 +63,10 @@ service cloud.firestore {
         allow create, update: if isOwner(uid)
           && validTitle(
             tmdbId,
-            ['tmdbId', 'title', 'status', 'removed', 'addedAt', 'updatedAt'],
-            ['following']);
+            ['tmdbId', 'title', 'status', 'removed', 'addedAt', 'updatedAt',
+              'watched'],
+            ['following'])
+          && validWatched(request.resource.data);
       }
     }
 

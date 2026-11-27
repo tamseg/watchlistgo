@@ -24,6 +24,7 @@ class FakeDatabase implements DatabaseService {
 
   final movieRecords = <int, MovieRecord>{};
   final seriesRecords = <int, SeriesRecord>{};
+  var seriesWrites = 0;
   DateTime serverTime = DateTime.utc(2026, 11, 25, 12);
 
   void _checkWrite() {
@@ -55,6 +56,7 @@ class FakeDatabase implements DatabaseService {
   @override
   Future<void> putSeriesRecord(String uid, SeriesRecord record) async {
     _checkWrite();
+    seriesWrites++;
     seriesRecords[record.tmdbId] = record.copyWith(updatedAt: serverTime);
   }
 
@@ -65,7 +67,7 @@ class FakeDatabase implements DatabaseService {
       (_, r) => r.copyWith(removed: true, updatedAt: serverTime),
     );
     seriesRecords.updateAll(
-      (_, r) => r.copyWith(removed: true, updatedAt: serverTime),
+      (_, r) => r.copyWith(removed: true, watched: {}, updatedAt: serverTime),
     );
   }
 

@@ -63,6 +63,7 @@ Future<Harness> start({
   List<SeriesRecord> localSeries = const [],
   String? lastLinkedUid,
   bool keepStorage = false,
+  Duration uploadDelay = Duration.zero,
 }) async {
   if (!keepStorage) {
     resetPreferences({'lastLinkedUid': ?lastLinkedUid});
@@ -85,6 +86,7 @@ Future<Harness> start({
     now: clock.now,
     requestSeries: (ids) async => requested.add(ids),
     requestSeriesDaily: (ids) async => requestedDaily.add(ids),
+    uploadDelay: uploadDelay,
   );
   harness = Harness._(
     database,
@@ -407,6 +409,196 @@ void main() {
 
       await expectLater(h.repository.onAccountLinked(uid), throwsException);
       expect(db.movieRecords.keys, [1]);
+    });
+  });
+
+  group('episode progress', () {
+    Future<Harness> following({
+      FakeConnectivity? connectivity,
+      String? signedInUid = uid,
+      Duration uploadDelay = Duration.zero,
+    }) async {
+      final h = await start(
+        connectivity: connectivity,
+        signedInUid: signedInUid,
+        uploadDelay: uploadDelay,
+      );
+      await h.repository.addSeries(1);
+      return h;
+    }
+
+    Future<void> mark(
+      Harness h,
+      List<int> ids, {
+      bool watched = true,
+      bool timeKnown = true,
+    }) async {
+      await h.repository.setEpisodesWatched(
+        1,
+        ids,
+        watched: watched,
+        timeKnown: timeKnown,
+      );
+      await settle();
+    }
+
+    WatchedEpisodes local(Harness h) => h.repository.watchedEpisodes(1);
+    WatchedEpisodes cloud(Harness h) => h.db.seriesRecords[1]!.watched;
+
+    test('marking an episode stores when and uploads it', () async {
+      final h = await following();
+
+      await mark(h, [101]);
+
+      expect(local(h).keys, [101]);
+      expect(local(h)[101], isNotNull);
+      expect(cloud(h), local(h));
+    });
+
+    test('marking one episode leaves earlier ones unwatched', () async {
+      final h = await following();
+
+      await mark(h, [103]);
+
+      expect(local(h).keys, [103]);
+    });
+
+    test('marks without a known time are stored as unknown', () async {
+      final h = await following();
+
+      await mark(h, [101, 102], timeKnown: false);
+
+      expect(local(h), {101: null, 102: null});
+    });
+
+    test('marking again keeps the original time', () async {
+      final h = await following();
+      await mark(h, [101]);
+      final first = local(h)[101];
+
+      await mark(h, [101, 102]);
+
+      expect(local(h)[101], first);
+      expect(local(h)[102], isNot(first));
+    });
+
+    test('unmarking removes only the given episodes', () async {
+      final h = await following();
+      await mark(h, [101, 102, 103]);
+
+      await mark(h, [102], watched: false);
+
+      expect(local(h).keys, unorderedEquals([101, 103]));
+      expect(cloud(h).keys, unorderedEquals([101, 103]));
+    });
+
+    test('undo restores the exact previous marks', () async {
+      final h = await following();
+      await mark(h, [101]);
+      final before = Map.of(local(h));
+
+      final undo = await h.repository.setEpisodesWatched(1, [
+        101,
+        102,
+        103,
+      ], watched: true);
+      await h.repository.undoEpisodes(undo!);
+      await settle();
+
+      expect(local(h), before);
+      expect(cloud(h), before);
+    });
+
+    test('quick changes are uploaded together', () async {
+      final h = await following(uploadDelay: const Duration(milliseconds: 50));
+      final writesBefore = h.db.seriesWrites;
+
+      for (final id in [101, 102, 103]) {
+        await h.repository.setEpisodesWatched(1, [id], watched: true);
+      }
+      expect(h.db.seriesWrites, writesBefore);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(h.db.seriesWrites, writesBefore + 1);
+      expect(cloud(h).keys, unorderedEquals([101, 102, 103]));
+    });
+
+    test('a change is not lost if the app closes before uploading', () async {
+      final h = await following(uploadDelay: const Duration(hours: 1));
+      await h.repository.setEpisodesWatched(1, [101], watched: true);
+      h.repository.dispose();
+
+      final again = await start(db: h.db, keepStorage: true);
+
+      expect(again.repository.watchedEpisodes(1).keys, [101]);
+      expect(h.db.seriesRecords[1]!.watched.keys, [101]);
+    });
+
+    test('marks made offline are uploaded on reconnect', () async {
+      final network = FakeConnectivity(connected: false);
+      final h = await following(connectivity: network);
+      await mark(h, [101]);
+      expect(h.db.seriesRecords, isEmpty);
+
+      network.setConnected(true);
+      await settle();
+
+      expect(cloud(h).keys, [101]);
+    });
+
+    test('marks made while signed out are sent on linking', () async {
+      final h = await following(signedInUid: null);
+      await mark(h, [101]);
+      h.signedInUid = uid;
+
+      await h.repository.onAccountLinked(uid);
+
+      expect(cloud(h).keys, [101]);
+    });
+
+    test('a series that is not followed cannot be marked', () async {
+      final h = await start();
+
+      final undo = await h.repository.setEpisodesWatched(1, [
+        101,
+      ], watched: true);
+
+      expect(undo, isNull);
+      expect(h.db.seriesRecords, isEmpty);
+    });
+
+    test('removing and re-adding a series keeps its progress', () async {
+      final h = await following();
+      await mark(h, [101]);
+
+      await h.repository.removeSeries(1);
+      expect(local(h), isEmpty);
+      await h.repository.addSeries(1);
+
+      expect(local(h).keys, [101]);
+      expect(cloud(h).keys, [101]);
+    });
+
+    test('clearing everything wipes progress too', () async {
+      final h = await following();
+      await mark(h, [101]);
+
+      await h.repository.clearAll();
+      await h.repository.addSeries(1);
+
+      expect(local(h), isEmpty);
+      expect(cloud(h), isEmpty);
+    });
+
+    test('progress changes are streamed', () async {
+      final h = await following();
+      final seen = <WatchedEpisodes>[];
+      final sub = h.repository.watchedStream(1).listen(seen.add);
+
+      await mark(h, [101]);
+      await sub.cancel();
+
+      expect(seen.last.keys, [101]);
     });
   });
 

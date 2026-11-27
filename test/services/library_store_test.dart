@@ -32,6 +32,25 @@ void main() {
       expect(copy.addedAt.isUtc, isTrue);
     });
 
+    test('watched episodes survive a JSON round trip', () {
+      final series = SeriesRecord(
+        tmdbId: 1396,
+        addedAt: DateTime.utc(2026),
+        watched: {101: DateTime.utc(2026, 3, 4, 5), 102: null},
+      );
+
+      final copy = SeriesRecord.fromJson(series.toJson());
+
+      expect(copy.watched, series.watched);
+    });
+
+    test('a series saved before episode tracking has no progress', () {
+      final json = SeriesRecord(tmdbId: 1, addedAt: someTime).toJson()
+        ..remove('watched');
+
+      expect(SeriesRecord.fromJson(json).watched, isEmpty);
+    });
+
     test('series survives a JSON round trip without optional fields', () {
       final series = SeriesRecord(tmdbId: 1396, addedAt: DateTime.utc(2026));
 

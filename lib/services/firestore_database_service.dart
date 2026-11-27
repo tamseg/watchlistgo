@@ -92,6 +92,7 @@ class FirestoreDatabaseService implements DatabaseService {
         active,
         (batch, doc) => batch.update(doc.reference, {
           'removed': true,
+          if (collection.id == 'series') 'watched': <String, Object?>{},
           'updatedAt': FieldValue.serverTimestamp(),
         }),
       );
