@@ -46,7 +46,7 @@ class _MovieCardState extends State<MovieCard>
           label: widget.watched ? 'Mark as unwatched' : 'Mark as watched',
           onTap: widget.onToggleWatched,
         ),
-        ActionMenuItem.remove(widget.onRemove),
+        ActionMenuItem.remove(widget.onRemove, separated: true),
       ],
     );
     if (!widget.watched) return menu;

@@ -7,6 +7,7 @@ class ActionMenuItem {
   final String? subtitle;
   final VoidCallback onTap;
   final bool destructive;
+  final bool separated;
 
   const ActionMenuItem({
     required this.icon,
@@ -14,16 +15,20 @@ class ActionMenuItem {
     required this.onTap,
     this.subtitle,
     this.destructive = false,
+    this.separated = false,
   });
 
-  const ActionMenuItem.remove(VoidCallback onTap)
+  const ActionMenuItem.remove(VoidCallback onTap, {bool separated = false})
     : this(
         icon: Icons.delete_outline,
         label: 'Remove',
         onTap: onTap,
         destructive: true,
+        separated: separated,
       );
 }
+
+const double _separatorHeight = 6;
 
 class ActionMenu extends StatefulWidget {
   final List<ActionMenuItem> items;
@@ -96,7 +101,10 @@ class _ActionMenuState extends State<ActionMenu>
         MediaQuery.paddingOf(context).bottom;
     final menuHeight = widget.items.fold<double>(
       0,
-      (sum, item) => sum + (item.subtitle == null ? 50 : 68),
+      (sum, item) =>
+          sum +
+          (item.subtitle == null ? 50 : 68) +
+          (item.separated ? _separatorHeight : 0),
     );
     return buttonBottom + menuHeight / 2 < screenBottom;
   }
@@ -165,7 +173,16 @@ class _ActionMenuState extends State<ActionMenu>
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              for (final item in widget.items) _buildItem(item),
+                              for (final item in widget.items) ...[
+                                if (item.separated)
+                                  const Divider(
+                                    height: _separatorHeight,
+                                    thickness: 1,
+                                    indent: 16,
+                                    endIndent: 16,
+                                  ),
+                                _buildItem(item),
+                              ],
                             ],
                           ),
                         ),
