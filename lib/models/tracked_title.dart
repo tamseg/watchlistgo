@@ -1,6 +1,6 @@
 enum MovieStatus { watchlist, watched }
 
-enum SeriesStatus { following }
+enum SeriesStatus { following, dropped }
 
 DateTime? _readTime(Object? value) => value == null
     ? null

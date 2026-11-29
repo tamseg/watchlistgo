@@ -179,6 +179,21 @@ void main() {
       expect(h.db.movieRecords[10]!.removed, isFalse);
     });
 
+    test('dropping a series is saved and synced', () async {
+      final h = await start();
+      await h.repository.addSeries(1);
+
+      await h.repository.setDropped(1, dropped: true);
+
+      expect(h.repository.isDropped(1), isTrue);
+      expect(h.db.seriesRecords[1]!.status, SeriesStatus.dropped);
+
+      await h.repository.setDropped(1, dropped: false);
+
+      expect(h.repository.isDropped(1), isFalse);
+      expect(h.db.seriesRecords[1]!.status, SeriesStatus.following);
+    });
+
     test('keep the order titles were added in', () async {
       final h = await start();
 

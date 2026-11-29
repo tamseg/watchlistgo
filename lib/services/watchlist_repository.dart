@@ -203,6 +203,17 @@ class WatchlistRepository {
 
   String? seriesTitle(int id) => _series[id]?.title;
 
+  bool isDropped(int id) => _series[id]?.status == SeriesStatus.dropped;
+
+  Future<void> setDropped(int id, {required bool dropped}) async {
+    final existing = _series[id];
+    if (existing == null || existing.removed) return;
+    final status = dropped ? SeriesStatus.dropped : SeriesStatus.following;
+    if (existing.status == status) return;
+    _series[id] = existing.copyWith(status: status);
+    await _changed(TitleKind.series, id);
+  }
+
   Future<void> addMovie(int id, {String? title}) async {
     final existing = _movies[id];
     if (existing != null && !existing.removed) return;

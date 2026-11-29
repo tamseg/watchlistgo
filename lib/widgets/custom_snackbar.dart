@@ -6,8 +6,19 @@ void showCustomSnackBar(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
+}) => showSnackBarOn(
+  ScaffoldMessenger.of(context),
+  message,
+  actionLabel: actionLabel,
+  onAction: onAction,
+);
+
+void showSnackBarOn(
+  ScaffoldMessengerState messenger,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
-  final messenger = ScaffoldMessenger.of(context);
   final hasAction = actionLabel != null && onAction != null;
   if (hasAction) messenger.hideCurrentSnackBar();
   messenger.showSnackBar(

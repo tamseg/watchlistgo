@@ -18,6 +18,7 @@ class SeriesStatusTracker extends ChangeNotifier {
   final _info = <int, SeriesInfo>{};
   final _episodes = <int, SeriesEpisodes>{};
   final _statuses = <int, PersonalStatus>{};
+  late final StreamSubscription<List<int>> _followed;
 
   SeriesStatusTracker({
     required WatchlistRepository repository,
@@ -27,7 +28,10 @@ class SeriesStatusTracker extends ChangeNotifier {
   }) : _repository = repository,
        _watchInfo = watchInfo ?? PublicDocuments().seriesInfo,
        _watchEpisodes = watchEpisodes ?? PublicDocuments().seriesEpisodes,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now {
+    track(repository.currentSeriesIds);
+    _followed = repository.seriesStream.listen(track);
+  }
 
   Map<int, PersonalStatus> get statuses => UnmodifiableMapView(_statuses);
 
@@ -77,7 +81,11 @@ class SeriesStatusTracker extends ChangeNotifier {
       _repository.watchedEpisodes(id),
       _now(),
     );
-    final status = personalStatus(progress, info.state);
+    final status = personalStatus(
+      progress,
+      info.state,
+      dropped: _repository.isDropped(id),
+    );
     if (_statuses[id] == status) return;
     _statuses[id] = status;
     notifyListeners();
@@ -85,6 +93,7 @@ class SeriesStatusTracker extends ChangeNotifier {
 
   @override
   void dispose() {
+    _followed.cancel();
     for (final id in _subscriptions.keys.toList()) {
       _untrack(id);
     }

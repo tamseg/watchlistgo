@@ -10,6 +10,7 @@ import 'services/connectivity_service.dart';
 import 'services/firestore_database_service.dart';
 import 'services/notification_service.dart';
 import 'services/series_request_service.dart';
+import 'services/series_status_tracker.dart';
 import 'services/watchlist_repository.dart';
 import 'theme/theme_controller.dart';
 import 'package:mcp_toolkit/mcp_toolkit.dart';
@@ -67,6 +68,7 @@ void main() async {
       // builder: (context, child) {
         WatchlistGo(
           repository: repository,
+          statusTracker: SeriesStatusTracker(repository: repository),
           themeController: themeController,
         ),
       // },

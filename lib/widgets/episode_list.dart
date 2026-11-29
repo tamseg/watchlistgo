@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import '../models/episode.dart';
 import '../models/episode_labels.dart';
 import '../models/episode_progress.dart';
+import '../models/personal_status.dart';
 import '../models/tracked_title.dart';
 import '../services/public_documents.dart';
 import '../services/watchlist_repository.dart';
 import '../theme/app_theme.dart';
 import 'action_menu.dart';
 import 'custom_snackbar.dart';
+import 'drop_action.dart';
 import 'loaded_builder.dart';
+import 'series_status_scope.dart';
 
 const _rowPadding = EdgeInsets.symmetric(horizontal: 16);
 const _minRowHeight = 56.0;
@@ -200,11 +203,21 @@ class _EpisodeSliversState extends State<_EpisodeSlivers> {
     if (progress.regular.isEmpty && progress.specials.isEmpty) {
       return const _Message(text: 'No episodes announced yet');
     }
+    final status = SeriesStatusScope.of(context)[widget.seriesId];
     final items = <Widget>[
       _Summary(
         progress: progress,
+        status: status,
         onMarkAll: (watched) =>
             _bulk(progress.allReleased, watched: watched, timeKnown: !watched),
+        dropItem: status == PersonalStatus.completed
+            ? null
+            : dropMenuItem(
+                context,
+                widget.repository,
+                widget.seriesId,
+                separated: progress.total.released > 0,
+              ),
       ),
     ];
     for (final (index, season) in progress.seasons.indexed) {
@@ -249,14 +262,40 @@ class _EpisodeSliversState extends State<_EpisodeSlivers> {
 
 class _Summary extends StatelessWidget {
   final EpisodeProgress progress;
+  final PersonalStatus? status;
   final ValueChanged<bool> onMarkAll;
+  final ActionMenuItem? dropItem;
 
-  const _Summary({required this.progress, required this.onMarkAll});
+  const _Summary({
+    required this.progress,
+    required this.status,
+    required this.onMarkAll,
+    this.dropItem,
+  });
 
   @override
   Widget build(BuildContext context) {
     final total = progress.total;
     final next = progress.nextToWatch;
+    final counts = total.released > 0
+        ? '${total.watched} of ${total.released} released episodes watched'
+        : null;
+    final subtitle = [?status?.label, ?counts].join(' · ');
+    final items = [
+      if (total.released > 0) ...[
+        ActionMenuItem(
+          icon: Icons.done_all,
+          label: 'Mark all released episodes watched',
+          onTap: () => onMarkAll(true),
+        ),
+        ActionMenuItem(
+          icon: Icons.remove_done,
+          label: 'Mark all released episodes unwatched',
+          onTap: () => onMarkAll(false),
+        ),
+      ],
+      ?dropItem,
+    ];
     final String headline;
     if (total.released == 0) {
       headline = 'Nothing released yet';
@@ -281,11 +320,10 @@ class _Summary extends StatelessWidget {
                     color: AppTheme.darkTextColor,
                   ),
                 ),
-                if (total.released > 0) ...[
+                if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    '${total.watched} of ${total.released} released '
-                    'episodes watched',
+                    subtitle,
                     style: const TextStyle(
                       color: AppTheme.secondaryTextColor,
                       fontSize: 15,
@@ -295,21 +333,7 @@ class _Summary extends StatelessWidget {
               ],
             ),
           ),
-          if (total.released > 0)
-            ActionMenu(
-              items: [
-                ActionMenuItem(
-                  icon: Icons.done_all,
-                  label: 'Mark all released episodes watched',
-                  onTap: () => onMarkAll(true),
-                ),
-                ActionMenuItem(
-                  icon: Icons.remove_done,
-                  label: 'Mark all released episodes unwatched',
-                  onTap: () => onMarkAll(false),
-                ),
-              ],
-            ),
+          if (items.isNotEmpty) ActionMenu(items: items),
         ],
       ),
     );

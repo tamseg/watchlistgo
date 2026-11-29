@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import '../models/episode.dart';
 import '../models/episode_labels.dart';
 import '../models/episode_progress.dart';
+import '../models/personal_status.dart';
 import '../models/tracked_title.dart';
 import '../services/public_documents.dart';
 import '../services/watchlist_repository.dart';
 import 'action_menu.dart';
 import 'custom_snackbar.dart';
+import 'drop_action.dart';
 import 'loaded_builder.dart';
+import 'series_status_scope.dart';
 
 class SeriesCardMenu extends StatelessWidget {
   final int seriesId;
@@ -26,12 +29,13 @@ class SeriesCardMenu extends StatelessWidget {
   });
 
   Future<void> _markWatched(BuildContext context, Episode episode) async {
+    final messenger = ScaffoldMessenger.of(context);
     final undo = await repository.setEpisodesWatched(seriesId, [
       episode.id,
     ], watched: true);
-    if (undo == null || !context.mounted) return;
-    showCustomSnackBar(
-      context,
+    if (undo == null) return;
+    showSnackBarOn(
+      messenger,
       '${episodeCode(episode)} marked watched',
       actionLabel: 'Undo',
       onAction: () => repository.undoEpisodes(undo),
@@ -49,15 +53,25 @@ class SeriesCardMenu extends StatelessWidget {
           final episodes = state.value?.episodes ?? const <Episode>[];
           final watched = snapshot.data ?? const {};
           final next = EpisodeProgress(episodes, watched, now()).nextToWatch;
+          final status = SeriesStatusScope.of(context)[seriesId];
+          final showMark = next != null && !repository.isDropped(seriesId);
+          final canDrop = status != PersonalStatus.completed;
           return ActionMenu(
             items: [
-              if (next != null)
+              if (showMark)
                 ActionMenuItem(
                   icon: Icons.check_circle_outline,
                   label: 'Mark ${episodeCode(next)} watched',
                   onTap: () => _markWatched(context, next),
                 ),
-              ActionMenuItem.remove(onRemove, separated: next != null),
+              if (canDrop)
+                dropMenuItem(
+                  context,
+                  repository,
+                  seriesId,
+                  separated: showMark,
+                ),
+              ActionMenuItem.remove(onRemove, separated: showMark && !canDrop),
             ],
           );
         },

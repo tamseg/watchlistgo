@@ -65,7 +65,7 @@ service cloud.firestore {
             tmdbId,
             ['tmdbId', 'title', 'status', 'removed', 'addedAt', 'updatedAt',
               'watched'],
-            ['following'])
+            ['following', 'dropped'])
           && validWatched(request.resource.data);
       }
     }

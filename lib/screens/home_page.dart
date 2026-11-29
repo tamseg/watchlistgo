@@ -2,12 +2,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../models/personal_status.dart';
 import '../models/tracked_title.dart';
-import '../services/series_status_tracker.dart';
 import '../services/watchlist_repository.dart';
 import '../widgets/custom_snackbar.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/movie_card.dart';
 import '../widgets/series_card.dart';
+import '../widgets/series_status_scope.dart';
 import 'watchlist_page.dart';
 import 'search_page.dart';
 import 'profile_page.dart';
@@ -40,10 +40,6 @@ class _HomePageState extends State<HomePage> {
   final GlobalKey<SearchPageState> _searchPageKey =
       GlobalKey<SearchPageState>();
 
-  late final SeriesStatusTracker _statusTracker = SeriesStatusTracker(
-    repository: widget.repository,
-  );
-
   List<int> followedSeriesIds = [];
   List<MovieRecord> followedMovies = [];
   late final StreamSubscription<List<int>> _seriesSub;
@@ -75,12 +71,7 @@ class _HomePageState extends State<HomePage> {
     followedSeriesIds = widget.repository.currentSeriesIds;
     followedMovies = widget.repository.currentMovies;
 
-    _statusTracker
-      ..track(followedSeriesIds)
-      ..addListener(_onStatusesChanged);
-
     _seriesSub = widget.repository.seriesStream.listen((ids) {
-      _statusTracker.track(ids);
       if (mounted) setState(() => followedSeriesIds = ids);
     });
     _moviesSub = widget.repository.moviesStream.listen((movies) {
@@ -88,15 +79,11 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _onStatusesChanged() {
-    if (mounted) setState(() {});
-  }
-
-  List<WatchlistView<int>> get _seriesViews => [
+  List<WatchlistView<int>> _seriesViews(Map<int, PersonalStatus> statuses) => [
     for (final status in PersonalStatus.values)
       WatchlistView<int>(
         label: status.label,
-        includes: (id) => _statusTracker.statuses[id] == status,
+        includes: (id) => statuses[id] == status,
         emptyMessage: status.emptyMessage,
       ),
     WatchlistView<int>(
@@ -174,7 +161,6 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _seriesSub.cancel();
     _moviesSub.cancel();
-    _statusTracker.dispose();
     _pageIndex.dispose();
     _pageController.dispose();
     super.dispose();
@@ -194,7 +180,7 @@ class _HomePageState extends State<HomePage> {
               items: followedSeriesIds,
               emptyIcon: Icons.tv,
               emptyLabel: 'series',
-              views: _seriesViews,
+              views: _seriesViews(SeriesStatusScope.of(context)),
               itemBuilder: (id) => SeriesCard(
                 key: ValueKey('series_$id'),
                 seriesId: id,
