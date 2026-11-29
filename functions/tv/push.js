@@ -19,6 +19,11 @@ async function followerFids(db, kind, tmdbId, include = () => true) {
   return users.map(u => u.get('fid')).filter(Boolean);
 }
 
+const notDropped = record => record.status !== 'dropped';
+
+const seriesFollowerFids = (db, tmdbId) =>
+  followerFids(db, 'series', tmdbId, notDropped);
+
 const backdropUrl = path =>
   path ? `https://image.tmdb.org/t/p/w500${path}` : null;
 
@@ -34,4 +39,4 @@ async function sendPush({ fids, title, body, type, id, imagePath }) {
   }
 }
 
-module.exports = { followerFids, sendPush };
+module.exports = { followerFids, seriesFollowerFids, notDropped, sendPush };

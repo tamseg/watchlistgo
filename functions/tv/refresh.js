@@ -1,7 +1,7 @@
 const { FieldValue } = require('firebase-admin/firestore');
 const { tvmaze } = require('./providers');
 const { resolveSeries, prefetchAnilistChains } = require('./resolve');
-const { followerFids, sendPush } = require('./push');
+const { seriesFollowerFids, sendPush } = require('./push');
 const { isFollowing, followedSeriesIds } = require('./followers');
 const { takeQuota } = require('./quota');
 const {
@@ -144,7 +144,7 @@ async function notifyFollowers(db, notifications, { dryRun = false, log }) {
       continue;
     }
     try {
-      const fids = await followerFids(db, 'series', n.tmdbId);
+      const fids = await seriesFollowerFids(db, n.tmdbId);
       if (fids.length) {
         await sendPush({
           fids,

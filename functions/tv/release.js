@@ -1,5 +1,5 @@
 const { Timestamp } = require('firebase-admin/firestore');
-const { followerFids, sendPush } = require('./push');
+const { seriesFollowerFids, sendPush } = require('./push');
 
 const STALE_AFTER = 24 * 3600 * 1000;
 
@@ -44,7 +44,7 @@ async function releaseEpisodes({ db, now = new Date(), log = console.log }) {
   for (const push of pushes) {
     try {
       const info = (await db.doc(`seriesInfo/${push.tmdbId}`).get()).data();
-      const fids = await followerFids(db, 'series', push.tmdbId);
+      const fids = await seriesFollowerFids(db, push.tmdbId);
       if (fids.length) {
         await sendPush({
           fids,
