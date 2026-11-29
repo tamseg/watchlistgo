@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
+import '../widgets/media_card.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/view_selector.dart';
 
 const double _expandedHeaderHeight = 92.0;
@@ -28,6 +30,7 @@ class WatchlistPage<T> extends StatefulWidget {
   final String emptyLabel;
   final Widget Function(T item) itemBuilder;
   final List<WatchlistView<T>> views;
+  final Future<void> Function(int view)? prepare;
 
   const WatchlistPage({
     required this.title,
@@ -36,6 +39,7 @@ class WatchlistPage<T> extends StatefulWidget {
     required this.emptyLabel,
     required this.itemBuilder,
     this.views = const [],
+    this.prepare,
     super.key,
   });
 
@@ -45,6 +49,28 @@ class WatchlistPage<T> extends StatefulWidget {
 
 class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
   int _selectedView = 0;
+  final _started = <int>{};
+  final _ready = <int>{};
+
+  bool get _preparing =>
+      widget.prepare != null &&
+      widget.items.isNotEmpty &&
+      !_ready.contains(_selectedView);
+
+  void _startPreparing(int view) {
+    if (!_started.add(view)) return;
+    widget.prepare!(view)
+        .timeout(skeletonPatience, onTimeout: () {})
+        .catchError((_) {})
+        .then((_) {
+          if (mounted) setState(() => _ready.add(view));
+        });
+  }
+
+  void _select(int view) => setState(() {
+    _selectedView = view;
+    if (!widget.items.any(widget.views[view].includes)) _ready.add(view);
+  });
 
   WatchlistView<T>? get _view =>
       widget.views.isEmpty ? null : widget.views[_selectedView];
@@ -83,8 +109,30 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
         : widget.items.where(view.includes).toList();
     final selectorHeight = view == null ? 0.0 : ViewSelectorSize.small.height;
 
+    final listPadding = EdgeInsets.fromLTRB(
+      14.0,
+      8.0,
+      14.0,
+      MediaQuery.paddingOf(context).bottom + 16.0,
+    );
+
     final Widget content;
-    if (widget.items.isEmpty) {
+    if (_preparing) {
+      final selected = _selectedView;
+      if (!_started.contains(selected)) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _startPreparing(selected),
+        );
+      }
+      content = SliverPadding(
+        padding: listPadding,
+        sliver: SliverList.list(
+          children: [
+            for (var i = 0; i < firstScreenCards; i++) MediaCard.skeleton(),
+          ],
+        ),
+      );
+    } else if (widget.items.isEmpty) {
       content = SliverFillRemaining(
         hasScrollBody: false,
         child: _buildEmptyState([
@@ -99,12 +147,7 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
       );
     } else {
       content = SliverPadding(
-        padding: EdgeInsets.fromLTRB(
-          14.0,
-          8.0,
-          14.0,
-          MediaQuery.paddingOf(context).bottom + 16.0,
-        ),
+        padding: listPadding,
         sliver: SliverList.list(
           children: visible.map(widget.itemBuilder).toList(),
         ),
@@ -160,7 +203,7 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
                           widget.items.where(v.includes).length,
                       ],
                       selected: _selectedView,
-                      onSelected: (i) => setState(() => _selectedView = i),
+                      onSelected: _select,
                       inset: _contentInset,
                     ),
                   ),

@@ -8,6 +8,7 @@ import '../widgets/floating_nav_bar.dart';
 import '../widgets/movie_card.dart';
 import '../widgets/series_card.dart';
 import '../widgets/series_status_scope.dart';
+import '../widgets/tmdb_preload.dart';
 import 'watchlist_page.dart';
 import 'search_page.dart';
 import 'profile_page.dart';
@@ -92,6 +93,20 @@ class _HomePageState extends State<HomePage> {
       emptyMessage: 'No series yet.',
     ),
   ];
+
+  Future<void> _prepareSeries(int view) async {
+    final tracker = SeriesStatusScope.trackerOf(context);
+    if (tracker != null) await tracker.allKnown;
+    if (!mounted) return;
+    final shown = _seriesViews(tracker?.statuses ?? const {})[view];
+    await preloadCards(context, 'tv', followedSeriesIds.where(shown.includes));
+  }
+
+  Future<void> _prepareMovies(int view) => preloadCards(
+    context,
+    'movie',
+    followedMovies.where(_movieViews[view].includes).map((m) => m.tmdbId),
+  );
 
   void _toggleWatched(MovieRecord movie) => widget.repository.setMovieStatus(
     movie.tmdbId,
@@ -181,6 +196,7 @@ class _HomePageState extends State<HomePage> {
               emptyIcon: Icons.tv,
               emptyLabel: 'series',
               views: _seriesViews(SeriesStatusScope.of(context)),
+              prepare: _prepareSeries,
               itemBuilder: (id) => SeriesCard(
                 key: ValueKey('series_$id'),
                 seriesId: id,
@@ -195,6 +211,7 @@ class _HomePageState extends State<HomePage> {
               emptyIcon: Icons.movie,
               emptyLabel: 'movies',
               views: _movieViews,
+              prepare: _prepareMovies,
               itemBuilder: (movie) => MovieCard(
                 key: ValueKey('movie_${movie.tmdbId}'),
                 movieId: movie.tmdbId,

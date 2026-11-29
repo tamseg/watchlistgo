@@ -156,7 +156,7 @@ class _LogoWidgetState extends State<LogoWidget> {
   }
 
   Future<Color> _sampleBackdropBehindLogo() async {
-    final smallUrl = widget.backdropUrl!.replaceFirst('/original/', '/w780/');
+    final smallUrl = widget.backdropUrl!.replaceFirst('/w1280/', '/w780/');
     final provider = CachedNetworkImageProvider(smallUrl);
     final stream = provider.resolve(const ImageConfiguration());
     final completer = Completer<ImageInfo>();

@@ -1,7 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import '../theme/app_theme.dart';
 import 'scrolling_text.dart';
+import 'skeleton.dart';
+
+class _PlaceholderLines extends StatelessWidget {
+  const _PlaceholderLines();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(placeholderText(2), style: theme.labelMedium),
+        Text(placeholderText(3), style: theme.bodyMedium),
+      ],
+    );
+  }
+}
 
 class MediaCard extends StatelessWidget {
   final String title;
@@ -20,6 +39,27 @@ class MediaCard extends StatelessWidget {
     this.onTap,
     super.key,
   });
+
+  static Widget skeleton() => Skeletonizer(
+    child: MediaCard(
+      title: placeholderText(2),
+      subtitleWidget: const _PlaceholderLines(),
+    ),
+  );
+
+  Widget _poster() {
+    final url = posterUrl;
+    if (url == null) return const Icon(Icons.movie);
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      fadeInDuration: Duration.zero,
+      fadeOutDuration: Duration.zero,
+      placeholder: (context, url) =>
+          Container(color: AppTheme.placeholderColor),
+      errorWidget: (context, url, error) => const Icon(Icons.movie),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,22 +89,15 @@ class MediaCard extends StatelessWidget {
                   height: 78,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8.0),
-                    child: posterUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: posterUrl!,
-                            fit: BoxFit.cover,
-                            fadeInDuration: Duration.zero,
-                            fadeOutDuration: Duration.zero,
-                            placeholder: (context, url) =>
-                                Container(color: AppTheme.placeholderColor),
-                            errorWidget: (context, url, error) =>
-                                const Icon(Icons.movie),
-                          )
-                        : const Icon(Icons.movie),
+                    child: Skeleton.replace(
+                      replacement: const ColoredBox(
+                        color: AppTheme.placeholderColor,
+                      ),
+                      child: _poster(),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16.0),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

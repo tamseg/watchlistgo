@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import '../models/series_status.dart';
 import '../models/series_info.dart';
 import '../services/public_documents.dart';
@@ -6,6 +7,9 @@ import 'loaded_builder.dart';
 import '../services/tmdb_service.dart';
 import '../screens/series_detail_page.dart';
 import 'media_card.dart';
+import 'series_status_scope.dart';
+import 'tmdb_preload.dart';
+import 'skeleton.dart';
 import 'action_menu.dart';
 import 'repository_scope.dart';
 import 'series_card_menu.dart';
@@ -24,15 +28,6 @@ class _SeriesCardState extends State<SeriesCard>
     with AutomaticKeepAliveClientMixin {
   late Future<Map<String, dynamic>?> _seriesData;
   final TMDBService _tmdbService = TMDBService();
-
-  static const _spinner = Align(
-    alignment: Alignment.centerLeft,
-    child: SizedBox(
-      width: 20,
-      height: 20,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    ),
-  );
 
   @override
   void initState() {
@@ -65,6 +60,7 @@ class _SeriesCardState extends State<SeriesCard>
     super.build(context);
     return LoadedBuilder(
       watch: () => PublicDocuments().seriesInfo(widget.seriesId),
+      initial: SeriesStatusScope.trackerOf(context)?.infoOf(widget.seriesId),
       builder: _buildCard,
     );
   }
@@ -77,16 +73,7 @@ class _SeriesCardState extends State<SeriesCard>
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const MediaCard(
-            title: 'Loading...',
-            subtitleWidget: Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          );
+          return MediaCard.skeleton();
         }
 
         if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
@@ -101,10 +88,7 @@ class _SeriesCardState extends State<SeriesCard>
 
         final data = snapshot.data!;
         final seriesTitle = data['name'] ?? 'Unknown Title';
-        final posterPath = data['poster_path'];
-        final posterUrl = posterPath != null
-            ? 'https://image.tmdb.org/t/p/w200$posterPath'
-            : null;
+        final posterUrl = posterUrlOf(data);
 
         final nextEpisode = data['next_episode_to_air'];
         final lastEpisode = data['last_episode_to_air'];
@@ -118,7 +102,12 @@ class _SeriesCardState extends State<SeriesCard>
             theme,
           );
         } else if (infoState.status == LoadStatus.loading) {
-          subtitleWidget = _spinner;
+          subtitleWidget = Skeletonizer(
+            child: _statusLines((
+              label: placeholderText(2),
+              value: placeholderText(3),
+            ), theme),
+          );
         } else if (nextEpisode != null) {
           final s = nextEpisode['season_number'];
           final e = nextEpisode['episode_number'];

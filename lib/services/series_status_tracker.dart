@@ -35,6 +35,23 @@ class SeriesStatusTracker extends ChangeNotifier {
 
   Map<int, PersonalStatus> get statuses => UnmodifiableMapView(_statuses);
 
+  SeriesInfo? infoOf(int id) => _info[id];
+
+  bool get _allKnown => _statuses.length >= _subscriptions.length;
+
+  Future<void> get allKnown {
+    if (_allKnown) return Future.value();
+    final done = Completer<void>();
+    void check() {
+      if (!_allKnown) return;
+      removeListener(check);
+      done.complete();
+    }
+
+    addListener(check);
+    return done.future;
+  }
+
   void track(Iterable<int> ids) {
     final wanted = ids.toSet();
     var changed = false;

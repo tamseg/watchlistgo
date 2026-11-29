@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import '../models/episode.dart';
 import '../models/episode_labels.dart';
 import '../models/episode_progress.dart';
@@ -12,6 +13,7 @@ import 'custom_snackbar.dart';
 import 'drop_action.dart';
 import 'loaded_builder.dart';
 import 'series_status_scope.dart';
+import 'skeleton.dart';
 
 const _rowPadding = EdgeInsets.symmetric(horizontal: 16);
 const _minRowHeight = 56.0;
@@ -37,7 +39,7 @@ class EpisodeList extends StatelessWidget {
     return LoadedBuilder<SeriesEpisodes>(
       watch: watch,
       builder: (context, state) => switch (state) {
-        (status: LoadStatus.loading, value: _) => const _Message(spinner: true),
+        (status: LoadStatus.loading, value: _) => const _ListSkeleton(),
         (status: LoadStatus.ready, value: final data?)
             when data.shows.isNotEmpty =>
           StreamBuilder<WatchedEpisodes>(
@@ -59,10 +61,9 @@ class EpisodeList extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  final String? text;
-  final bool spinner;
+  final String text;
 
-  const _Message({this.text, this.spinner = false});
+  const _Message({required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -70,19 +71,51 @@ class _Message extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
         child: Center(
-          child: spinner
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(
-                  text ?? '',
-                  style: const TextStyle(
-                    color: AppTheme.secondaryTextColor,
-                    fontSize: 16,
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: AppTheme.secondaryTextColor,
+              fontSize: 16,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ListSkeleton extends StatelessWidget {
+  const _ListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverSkeletonizer(
+      child: SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    placeholderText(3),
+                    style: const TextStyle(fontSize: 20),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(placeholderText(5)),
+                ],
+              ),
+            ),
+            for (var i = 0; i < 3; i++)
+              _SeasonHeader(
+                label: placeholderText(2),
+                progress: (watched: 0, released: 10),
+                expanded: false,
+                onTap: () {},
+              ),
+          ],
         ),
       ),
     );

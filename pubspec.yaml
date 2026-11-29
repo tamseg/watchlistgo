@@ -33,6 +33,7 @@ dependencies:
   shared_preferences_android: ^2.5.5
   firebase_app_check: ^0.5.2
   cloud_functions: ^7.1.0
+  skeletonizer: ^3.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

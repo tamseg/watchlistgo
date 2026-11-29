@@ -1,0 +1,37 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+import '../theme/app_theme.dart';
+
+const skeletonPatience = Duration(seconds: 8);
+const firstScreenCards = 8;
+
+PaintingEffect _skeletonEffect(Brightness brightness) => const ShimmerEffect(
+  baseColor: AppTheme.skeletonBaseColor,
+  highlightColor: AppTheme.skeletonHighlightColor,
+);
+
+const skeletonConfig = SkeletonizerConfigData(effectResolver: _skeletonEffect);
+
+String placeholderText(int words) => List.filled(words, 'xxxxxxx').join(' ');
+
+final placeholderDetails = <String, dynamic>{
+  'name': placeholderText(2),
+  'title': placeholderText(2),
+  'overview': placeholderText(28),
+  'vote_average': 0.0,
+  'first_air_date': '2000-01-01',
+  'release_date': '2000-01-01',
+  'genres': [
+    {'name': placeholderText(3)},
+  ],
+};
+
+Future<void> precacheNetworkImage(BuildContext context, String? url) async {
+  if (url == null) return;
+  await precacheImage(
+    CachedNetworkImageProvider(url),
+    context,
+    onError: (error, stackTrace) {},
+  );
+}

@@ -15,4 +15,7 @@ class SeriesStatusScope extends InheritedNotifier<SeriesStatusTracker> {
           ?.notifier
           ?.statuses ??
       const {};
+
+  static SeriesStatusTracker? trackerOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SeriesStatusScope>()?.notifier;
 }

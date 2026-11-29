@@ -4,6 +4,7 @@ import '../services/tmdb_service.dart';
 import '../screens/movie_detail_page.dart';
 import '../theme/app_theme.dart';
 import 'media_card.dart';
+import 'tmdb_preload.dart';
 import 'action_menu.dart';
 
 class MovieCard extends StatefulWidget {
@@ -73,16 +74,7 @@ class _MovieCardState extends State<MovieCard>
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const MediaCard(
-            title: 'Loading...',
-            subtitleWidget: Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          );
+          return MediaCard.skeleton();
         }
 
         if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
@@ -95,10 +87,7 @@ class _MovieCardState extends State<MovieCard>
 
         final data = snapshot.data!;
         final movieTitle = data['title'] ?? 'Unknown Title';
-        final posterPath = data['poster_path'];
-        final posterUrl = posterPath != null
-            ? 'https://image.tmdb.org/t/p/w200$posterPath'
-            : null;
+        final posterUrl = posterUrlOf(data);
 
         final release = movieReleaseLine(
           data['release_date'] as String?,

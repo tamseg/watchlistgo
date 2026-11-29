@@ -5,12 +5,14 @@ import '../services/public_documents.dart';
 class LoadedBuilder<T> extends StatefulWidget {
   final Stream<Loaded<T>> Function() watch;
   final Duration patience;
+  final T? initial;
   final Widget Function(BuildContext context, Loaded<T> state) builder;
 
   const LoadedBuilder({
     required this.watch,
     required this.builder,
     this.patience = const Duration(seconds: 30),
+    this.initial,
     super.key,
   });
 
@@ -19,7 +21,10 @@ class LoadedBuilder<T> extends StatefulWidget {
 }
 
 class _LoadedBuilderState<T> extends State<LoadedBuilder<T>> {
-  Loaded<T> _state = loadingDocument;
+  late Loaded<T> _state = switch (widget.initial) {
+    final value? => (status: LoadStatus.ready, value: value),
+    null => loadingDocument,
+  };
   StreamSubscription<Loaded<T>>? _subscription;
   Timer? _giveUp;
 

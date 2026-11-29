@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:watchlistgo/models/personal_status.dart';
 import 'package:watchlistgo/models/series_info.dart';
@@ -37,6 +38,20 @@ void main() {
 
     expect(tracker.statuses[1], PersonalStatus.completed);
     expect(notified, greaterThan(0));
+  });
+
+  test('waiting for all statuses completes once every show has one', () async {
+    final (tracker, feeds, _) = await startTracker();
+    var known = false;
+    unawaited(tracker.allKnown.then((_) => known = true));
+    await settle();
+    expect(known, isFalse);
+
+    feeds.ready(1, SeriesState.returning);
+    await settle();
+
+    expect(known, isTrue);
+    expect(tracker.infoOf(1)?.state, SeriesState.returning);
   });
 
   test('dropping and resuming update the status', () async {

@@ -1,0 +1,75 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import '../services/tmdb_service.dart';
+import 'logo_widget.dart';
+import 'skeleton.dart';
+
+const _imageBase = 'https://image.tmdb.org/t/p';
+
+String? _imageUrl(Object? path, String size) =>
+    path == null ? null : '$_imageBase/$size$path';
+
+String? backdropUrlOf(Map<String, dynamic> details) =>
+    _imageUrl(details['backdrop_path'], 'w1280');
+
+String? posterUrlOf(Map<String, dynamic> details) =>
+    _imageUrl(details['poster_path'], 'w200');
+
+Future<void> _preloadBatch(
+  BuildContext context,
+  String type,
+  Iterable<int> ids,
+) {
+  final tmdb = TMDBService();
+  return Future.wait([
+    for (final id in ids)
+      tmdb.getDetails(type, id).then((details) {
+        if (details == null || !context.mounted) return null;
+        return precacheNetworkImage(context, posterUrlOf(details));
+      }),
+  ]);
+}
+
+Future<void> _preloadInBackground(
+  BuildContext context,
+  String type,
+  List<int> ids,
+) async {
+  for (var i = 0; i < ids.length; i += firstScreenCards) {
+    if (!context.mounted) return;
+    await _preloadBatch(context, type, ids.skip(i).take(firstScreenCards));
+  }
+}
+
+Future<void> preloadCards(
+  BuildContext context,
+  String type,
+  Iterable<int> ids,
+) async {
+  final all = ids.toList();
+  await _preloadBatch(context, type, all.take(firstScreenCards));
+  if (!context.mounted) return;
+  unawaited(
+    _preloadInBackground(context, type, all.skip(firstScreenCards).toList()),
+  );
+}
+
+Future<List<Map<String, dynamic>?>> loadDetailPage(
+  BuildContext context,
+  String type,
+  int id,
+) async {
+  final tmdb = TMDBService();
+  final results = await Future.wait([
+    tmdb.getDetails(type, id),
+    tmdb.getImages(type, id),
+  ]);
+  final details = results[0];
+  if (details == null || !context.mounted) return results;
+  final logo = LogoWidget.pickLogo(results[1]);
+  await Future.wait([
+    precacheNetworkImage(context, backdropUrlOf(details)),
+    if (logo != null && !logo.$2) precacheNetworkImage(context, logo.$1),
+  ]).timeout(skeletonPatience, onTimeout: () => const []);
+  return results;
+}

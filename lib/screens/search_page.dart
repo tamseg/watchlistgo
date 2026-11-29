@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/custom_snackbar.dart';
 import '../widgets/media_card.dart';
+import '../widgets/tmdb_preload.dart';
 
 class SearchPage extends StatefulWidget {
   final List<int> followedSeriesIds;
@@ -208,9 +209,24 @@ class SearchPageState extends State<SearchPage> {
     );
   }
 
+  EdgeInsets get _listPadding => EdgeInsets.only(
+    left: 14.0,
+    right: 14.0,
+    top: 130.0,
+    bottom: MediaQuery.paddingOf(context).bottom + 16.0,
+  );
+
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView.builder(
+        padding: _listPadding,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 6,
+        itemBuilder: (context, index) => Padding(
+          padding: const EdgeInsets.only(bottom: 6.0),
+          child: MediaCard.skeleton(),
+        ),
+      );
     }
 
     if (!_hasSearched) {
@@ -247,12 +263,7 @@ class SearchPageState extends State<SearchPage> {
     }
 
     return ListView.builder(
-      padding: EdgeInsets.only(
-        left: 14.0,
-        right: 14.0,
-        top: 130.0,
-        bottom: MediaQuery.paddingOf(context).bottom + 16.0,
-      ),
+      padding: _listPadding,
       itemCount: _results.length,
       itemBuilder: (context, index) {
         final item = _results[index];
@@ -286,10 +297,7 @@ class _SearchResultCard extends StatelessWidget {
     final title = mediaType == 'tv'
         ? (item['name'] ?? 'Unknown Title')
         : (item['title'] ?? 'Unknown Title');
-    final posterPath = item['poster_path'];
-    final posterUrl = posterPath != null
-        ? 'https://image.tmdb.org/t/p/w200$posterPath'
-        : null;
+    final posterUrl = posterUrlOf(item);
 
     final dateStr = mediaType == 'tv'
         ? item['first_air_date']

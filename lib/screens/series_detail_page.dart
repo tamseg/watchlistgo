@@ -8,11 +8,13 @@ import '../theme/app_theme.dart';
 import '../models/series_info.dart';
 import '../models/series_status.dart';
 import '../services/public_documents.dart';
-import '../services/tmdb_service.dart';
 import '../widgets/episode_list.dart';
 import '../widgets/loaded_builder.dart';
 import '../widgets/logo_widget.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+import '../widgets/tmdb_preload.dart';
 import '../widgets/repository_scope.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/view_selector.dart';
 
 enum _SeriesView { episodes, overview }
@@ -26,8 +28,7 @@ class SeriesDetailPage extends StatefulWidget {
 }
 
 class _SeriesDetailPageState extends State<SeriesDetailPage> {
-  late final Future<List<Map<String, dynamic>?>> _seriesData;
-  final TMDBService _tmdbService = TMDBService();
+  Future<List<Map<String, dynamic>?>>? _seriesData;
   final _scroll = ScrollController();
   final _collapse = ValueNotifier(0.0);
   final _tabsStuck = ValueNotifier(false);
@@ -40,10 +41,6 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   @override
   void initState() {
     super.initState();
-    _seriesData = Future.wait([
-      _tmdbService.getDetails('tv', widget.seriesId),
-      _tmdbService.getImages('tv', widget.seriesId),
-    ]);
     _scroll.addListener(() {
       final range = AppTheme.backdropHeight - kToolbarHeight;
       _collapse.value = (_scroll.offset / range).clamp(0.0, 1.0);
@@ -54,6 +51,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _seriesData ??= loadDetailPage(context, 'tv', widget.seriesId);
     if (_following != null) return;
     final repository = RepositoryScope.of(context);
     final following = repository.currentSeriesIds.contains(widget.seriesId);
@@ -76,7 +74,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
         future: _seriesData,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return Skeletonizer(child: _buildPage(placeholderDetails, null));
           }
           if (snapshot.hasError ||
               !snapshot.hasData ||
@@ -91,10 +89,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
 
   Widget _buildPage(Map<String, dynamic> data, Map<String, dynamic>? images) {
     final title = data['name'] as String? ?? 'Unknown';
-    final backdropPath = data['backdrop_path'];
-    final backdropUrl = backdropPath != null
-        ? 'https://image.tmdb.org/t/p/original$backdropPath'
-        : null;
+    final backdropUrl = backdropUrlOf(data);
     final pageColor = Theme.of(context).scaffoldBackgroundColor;
     final statusBarHeight = MediaQuery.viewPaddingOf(context).top;
 
@@ -336,10 +331,12 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
               ),
             )
           else
-            Container(
-              height: AppTheme.backdropHeight,
-              color: AppTheme.placeholderColor,
-              child: const Center(child: Icon(Icons.image, size: 50)),
+            Skeleton.leaf(
+              child: Container(
+                height: AppTheme.backdropHeight,
+                color: AppTheme.placeholderColor,
+                child: const Center(child: Icon(Icons.image, size: 50)),
+              ),
             ),
           Positioned(
             left: 16,
@@ -380,10 +377,15 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
 
   Widget _buildStatus(Map<String, dynamic> data, Loaded<SeriesInfo> state) {
     if (state.status == LoadStatus.loading) {
-      return const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2),
+      return Skeletonizer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(placeholderText(6)),
+            const SizedBox(height: 8),
+            _buildBadge(placeholderText(4)),
+          ],
+        ),
       );
     }
     final info = state.value;

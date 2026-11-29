@@ -22,6 +22,10 @@ class AppTheme {
   static const Color floatingOutlineColor = Color(0x0F000000);
   static const double floatingSideMargin = 24.0;
 
+  // ─── Loading Skeletons ───────────────────────────────────────────
+  static const Color skeletonBaseColor = Color(0xFFE6E6E9);
+  static const Color skeletonHighlightColor = Color(0xFFF4F4F6);
+
   // ─── Semantic Colors ─────────────────────────────────────────────
   // Change these in one place to update the entire app.
 
