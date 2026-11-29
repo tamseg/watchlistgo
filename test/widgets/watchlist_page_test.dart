@@ -56,6 +56,29 @@ void main() {
     expect(find.byKey(const ValueKey('cat')), findsNothing);
   });
 
+  testWidgets('too many views scroll sideways instead of overflowing', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      ['cat'],
+      views: [
+        for (var i = 0; i < 6; i++)
+          WatchlistView<String>(
+            label: 'Category $i',
+            includes: _isShort,
+            emptyMessage: 'Empty.',
+          ),
+      ],
+    );
+
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.byType(SingleChildScrollView),
+    );
+    expect(tester.takeException(), isNull);
+    expect(scroll.controller!.position.maxScrollExtent, greaterThan(0));
+  });
+
   testWidgets('an empty view shows its own message', (tester) async {
     await pumpPage(tester, ['cat']);
 

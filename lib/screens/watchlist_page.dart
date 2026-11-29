@@ -153,17 +153,15 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
                     preferredSize: Size.fromHeight(
                       ViewSelectorSize.small.height,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: _contentInset),
-                      child: ViewSelector(
-                        labels: [for (final v in widget.views) v.label],
-                        counts: [
-                          for (final v in widget.views)
-                            widget.items.where(v.includes).length,
-                        ],
-                        selected: _selectedView,
-                        onSelected: (i) => setState(() => _selectedView = i),
-                      ),
+                    child: ViewSelector(
+                      labels: [for (final v in widget.views) v.label],
+                      counts: [
+                        for (final v in widget.views)
+                          widget.items.where(v.includes).length,
+                      ],
+                      selected: _selectedView,
+                      onSelected: (i) => setState(() => _selectedView = i),
+                      inset: _contentInset,
                     ),
                   ),
           ),

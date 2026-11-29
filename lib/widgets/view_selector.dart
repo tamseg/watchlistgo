@@ -18,12 +18,13 @@ enum ViewSelectorSize {
   });
 }
 
-class ViewSelector extends StatelessWidget {
+class ViewSelector extends StatefulWidget {
   final List<String> labels;
   final List<int>? counts;
   final int selected;
   final ValueChanged<int> onSelected;
   final ViewSelectorSize size;
+  final double inset;
 
   const ViewSelector({
     super.key,
@@ -32,23 +33,85 @@ class ViewSelector extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.size = ViewSelectorSize.small,
+    this.inset = 0,
   });
+
+  @override
+  State<ViewSelector> createState() => _ViewSelectorState();
+}
+
+class _ViewSelectorState extends State<ViewSelector> {
+  final _scroll = ScrollController();
+  final _rowKey = GlobalKey();
+  late List<GlobalKey> _tabKeys = _keysFor(widget.labels);
+
+  static List<GlobalKey> _keysFor(List<String> labels) => [
+    for (final _ in labels) GlobalKey(),
+  ];
+
+  @override
+  void didUpdateWidget(ViewSelector old) {
+    super.didUpdateWidget(old);
+    if (widget.labels.length != old.labels.length) {
+      _tabKeys = _keysFor(widget.labels);
+    }
+    if (widget.selected != old.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelected());
+    }
+  }
+
+  void _revealSelected() {
+    final tab = _tabKeys[widget.selected].currentContext?.findRenderObject();
+    final row = _rowKey.currentContext?.findRenderObject();
+    if (!_scroll.hasClients || tab is! RenderBox || row is! RenderBox) {
+      return;
+    }
+    final position = _scroll.position;
+    final start =
+        tab.localToGlobal(Offset.zero, ancestor: row).dx + widget.inset;
+    final end = start + tab.size.width;
+    double? target;
+    if (start - widget.inset < position.pixels) {
+      target = start - widget.inset;
+    } else if (end > position.pixels + position.viewportDimension) {
+      target = end + widget.inset - position.viewportDimension;
+    }
+    if (target == null) return;
+    _scroll.animateTo(
+      target.clamp(0.0, position.maxScrollExtent),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: size.height,
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            _ViewTab(
-              label: labels[i],
-              count: counts?[i],
-              selected: i == selected,
-              size: size,
-              onTap: () => onSelected(i),
-            ),
-        ],
+      height: widget.size.height,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: widget.inset),
+        child: Row(
+          key: _rowKey,
+          children: [
+            for (var i = 0; i < widget.labels.length; i++)
+              _ViewTab(
+                key: _tabKeys[i],
+                label: widget.labels[i],
+                count: widget.counts?[i],
+                selected: i == widget.selected,
+                size: widget.size,
+                onTap: () => widget.onSelected(i),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -67,6 +130,7 @@ class _ViewTab extends StatelessWidget {
     required this.selected,
     required this.size,
     required this.onTap,
+    super.key,
   });
 
   @override
