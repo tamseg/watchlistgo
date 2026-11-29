@@ -5,11 +5,32 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:watchlistgo/models/tracked_title.dart';
 import 'package:watchlistgo/services/connectivity_service.dart';
 import 'package:watchlistgo/services/database_service.dart';
+import 'package:watchlistgo/services/watchlist_repository.dart';
 
 void resetPreferences([Map<String, Object> legacy = const {}]) {
   SharedPreferences.setMockInitialValues(legacy);
   SharedPreferencesAsyncPlatform.instance =
       InMemorySharedPreferencesAsync.empty();
+}
+
+Future<WatchlistRepository> followingRepository(
+  int seriesId, {
+  List<int> watched = const [],
+}) async {
+  resetPreferences();
+  final repository = WatchlistRepository(
+    db: FakeDatabase(),
+    connectivity: FakeConnectivity(),
+    currentUid: () => null,
+    restoredUid: () async => null,
+    uploadDelay: Duration.zero,
+  );
+  await repository.init();
+  await repository.addSeries(seriesId);
+  if (watched.isNotEmpty) {
+    await repository.setEpisodesWatched(seriesId, watched, watched: true);
+  }
+  return repository;
 }
 
 Future<void> settle() async {

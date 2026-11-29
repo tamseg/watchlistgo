@@ -7,6 +7,8 @@ import '../services/tmdb_service.dart';
 import '../screens/series_detail_page.dart';
 import 'media_card.dart';
 import 'action_menu.dart';
+import 'repository_scope.dart';
+import 'series_card_menu.dart';
 
 class SeriesCard extends StatefulWidget {
   final int seriesId;
@@ -152,7 +154,12 @@ class _SeriesCardState extends State<SeriesCard>
           title: seriesTitle,
           subtitleWidget: subtitleWidget,
           posterUrl: posterUrl,
-          trailing: ActionMenu(items: [ActionMenuItem.remove(widget.onRemove)]),
+          trailing: SeriesCardMenu(
+            seriesId: widget.seriesId,
+            repository: RepositoryScope.of(context),
+            onRemove: widget.onRemove,
+            watch: () => PublicDocuments().seriesEpisodes(widget.seriesId),
+          ),
           onTap: () {
             Navigator.push(
               context,
