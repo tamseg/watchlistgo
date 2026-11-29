@@ -25,20 +25,18 @@ void _handleNotificationRouting(Map<String, dynamic> data) {
   final id = int.tryParse(idRaw.toString());
   if (id == null) return;
 
-  final context = navigatorKey.currentContext;
-  if (context != null) {
-    if (type == 'tv') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => SeriesDetailPage(seriesId: id)),
-      );
-    } else if (type == 'movie') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => MovieDetailPage(movieId: id)),
-      );
-    }
+  final Widget page;
+  if (type == 'tv') {
+    page = SeriesDetailPage(seriesId: id);
+  } else if (type == 'movie') {
+    page = MovieDetailPage(movieId: id);
+  } else {
+    return;
   }
+  navigatorKey.currentState?.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => page),
+    (route) => route.isFirst,
+  );
 }
 
 class NotificationService {
