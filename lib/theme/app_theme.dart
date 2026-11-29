@@ -16,10 +16,11 @@ class AppTheme {
     );
   }
 
-  // ─── Glass Aesthetics ────────────────────────────────────────────
-  // Centralized frosted glass parameters
-  static const double glassBlurSigma = 15.0;
-  static const double glassOpacity = 0.5;
+  // ─── Floating Surfaces (nav bar, snackbar) ───────────────────────
+  static const Color floatingSurfaceColor = Colors.white;
+  static const Color floatingShadowColor = Color(0x1F000000);
+  static const Color floatingOutlineColor = Color(0x0F000000);
+  static const double floatingSideMargin = 24.0;
 
   // ─── Semantic Colors ─────────────────────────────────────────────
   // Change these in one place to update the entire app.

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
+import 'floating_surface.dart';
 
 class FloatingNavItem {
   final IconData icon;
@@ -19,7 +19,7 @@ const double _barHeight = 56.0;
 const double _bulgeHeight = 12.0;
 const double _domeGap = 5.0;
 const double _shoulderRadius = 26.0;
-const double _sideMargin = 24.0;
+const double _sideMargin = AppTheme.floatingSideMargin;
 const double _endInset = 64.0;
 const double _bottomGap = 16.0;
 const double _iconSize = 30.0;
@@ -104,28 +104,7 @@ class FloatingNavBar extends StatelessWidget {
                       return Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          Positioned.fill(
-                            child: CustomPaint(painter: _ShadowPainter(shape)),
-                          ),
-                          Positioned.fill(
-                            child: ClipPath(
-                              clipper: shape,
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(
-                                  sigmaX: AppTheme.glassBlurSigma,
-                                  sigmaY: AppTheme.glassBlurSigma,
-                                ),
-                                child: ColoredBox(
-                                  color: Colors.white.withValues(
-                                    alpha: AppTheme.glassOpacity,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: CustomPaint(painter: _OutlinePainter(shape)),
-                          ),
+                          Positioned.fill(child: FloatingSurface(shape: shape)),
                           Positioned(
                             left: bulgeX - _indicatorSize / 2,
                             top: _selectedCenterY - _indicatorSize / 2,
@@ -204,57 +183,6 @@ class _BulgeShape extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_BulgeShape oldClipper) => oldClipper.bulgeX != bulgeX;
-}
-
-class _ShadowPainter extends CustomPainter {
-  final _BulgeShape shape;
-
-  const _ShadowPainter(this.shape);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = shape.getClip(size);
-    final outside = Path.combine(
-      PathOperation.difference,
-      Path()..addRect((Offset.zero & size).inflate(32)),
-      path,
-    );
-    canvas
-      ..save()
-      ..clipPath(outside)
-      ..drawPath(
-        path.shift(const Offset(0, 4)),
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.12)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      )
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_ShadowPainter oldDelegate) =>
-      oldDelegate.shape.bulgeX != shape.bulgeX;
-}
-
-class _OutlinePainter extends CustomPainter {
-  final _BulgeShape shape;
-
-  const _OutlinePainter(this.shape);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      shape.getClip(size),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.black.withValues(alpha: 0.06),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_OutlinePainter oldDelegate) =>
-      oldDelegate.shape.bulgeX != shape.bulgeX;
 }
 
 class _NavIcon extends StatelessWidget {
