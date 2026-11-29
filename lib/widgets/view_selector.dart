@@ -176,7 +176,6 @@ class _ViewTab extends StatelessWidget {
                 builder: (context, progress, child) => CustomPaint(
                   foregroundPainter: _UnderlinePainter(
                     progress: progress,
-                    fromLeft: selected,
                     thickness: size.underline,
                   ),
                   child: child,
@@ -197,20 +196,15 @@ class _ViewTab extends StatelessWidget {
 
 class _UnderlinePainter extends CustomPainter {
   final double progress;
-  final bool fromLeft;
   final double thickness;
 
-  const _UnderlinePainter({
-    required this.progress,
-    required this.fromLeft,
-    required this.thickness,
-  });
+  const _UnderlinePainter({required this.progress, required this.thickness});
 
   @override
   void paint(Canvas canvas, Size size) {
     if (progress <= 0) return;
     final width = size.width * progress;
-    final left = fromLeft ? 0.0 : size.width - width;
+    final left = (size.width - width) / 2;
     canvas.drawRRect(
       RRect.fromLTRBR(
         left,
@@ -225,7 +219,5 @@ class _UnderlinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_UnderlinePainter old) =>
-      old.progress != progress ||
-      old.fromLeft != fromLeft ||
-      old.thickness != thickness;
+      old.progress != progress || old.thickness != thickness;
 }
