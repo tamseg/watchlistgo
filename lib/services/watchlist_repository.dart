@@ -194,6 +194,15 @@ class WatchlistRepository {
     await _changed(TitleKind.series, id);
   }
 
+  Future<void> restoreSeries(int id) async {
+    final existing = _series[id];
+    if (existing == null || !existing.removed) return;
+    _series[id] = existing.copyWith(removed: false);
+    await _changed(TitleKind.series, id);
+  }
+
+  String? seriesTitle(int id) => _series[id]?.title;
+
   Future<void> addMovie(int id, {String? title}) async {
     final existing = _movies[id];
     if (existing != null && !existing.removed) return;
@@ -212,6 +221,15 @@ class WatchlistRepository {
     _movies[id] = existing.copyWith(removed: true);
     await _changed(TitleKind.movie, id);
   }
+
+  Future<void> restoreMovie(int id) async {
+    final existing = _movies[id];
+    if (existing == null || !existing.removed) return;
+    _movies[id] = existing.copyWith(removed: false);
+    await _changed(TitleKind.movie, id);
+  }
+
+  String? movieTitle(int id) => _movies[id]?.title;
 
   Future<void> setMovieStatus(int id, MovieStatus status) async {
     final existing = _movies[id];

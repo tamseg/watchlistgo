@@ -151,6 +151,34 @@ void main() {
       expect(h.db.movieRecords[10]!.removed, isTrue);
     });
 
+    test('restoring a removed series keeps its place', () async {
+      final h = await start();
+      await h.repository.addSeries(1);
+      await h.repository.addSeries(2);
+      await h.repository.removeSeries(1);
+
+      await h.repository.restoreSeries(1);
+
+      expect(h.repository.currentSeriesIds, [1, 2]);
+      expect(h.db.seriesRecords[1]!.removed, isFalse);
+    });
+
+    test('restoring a removed movie keeps its watched status', () async {
+      final h = await start();
+      await h.repository.addMovie(10, title: 'Dune');
+      await h.repository.setMovieStatus(10, MovieStatus.watched);
+      final watchedAt = h.repository.currentMovies.single.watchedAt;
+      await h.repository.removeMovie(10);
+
+      await h.repository.restoreMovie(10);
+
+      final movie = h.repository.currentMovies.single;
+      expect(movie.status, MovieStatus.watched);
+      expect(movie.watchedAt, watchedAt);
+      expect(h.repository.movieTitle(10), 'Dune');
+      expect(h.db.movieRecords[10]!.removed, isFalse);
+    });
+
     test('keep the order titles were added in', () async {
       final h = await start();
 

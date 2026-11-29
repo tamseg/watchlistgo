@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../models/tracked_title.dart';
 import '../services/watchlist_repository.dart';
+import '../widgets/custom_snackbar.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/movie_card.dart';
 import '../widgets/series_card.dart';
@@ -89,9 +90,24 @@ class _HomePageState extends State<HomePage> {
   void _addMovie(int id, String? title) =>
       widget.repository.addMovie(id, title: title);
 
-  void _removeSeries(int id) => widget.repository.removeSeries(id);
+  void _removeSeries(int id) {
+    final title = widget.repository.seriesTitle(id);
+    widget.repository.removeSeries(id);
+    _showRemoved(title, () => widget.repository.restoreSeries(id));
+  }
 
-  void _removeMovie(int id) => widget.repository.removeMovie(id);
+  void _removeMovie(int id) {
+    final title = widget.repository.movieTitle(id);
+    widget.repository.removeMovie(id);
+    _showRemoved(title, () => widget.repository.restoreMovie(id));
+  }
+
+  void _showRemoved(String? title, VoidCallback undo) => showCustomSnackBar(
+    context,
+    title == null ? 'Removed' : 'Removed "$title"',
+    actionLabel: 'Undo',
+    onAction: undo,
+  );
 
   void _onPageChanged(int index) {
     if (!_isTapAnimating) _pageIndex.value = index;
