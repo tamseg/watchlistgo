@@ -251,6 +251,27 @@ test('a different film notifies', () => {
   ]);
 });
 
+test('an upcoming OVA or special in the sequel chain is announced', () => {
+  const node = (id, format) => ({
+    id,
+    format,
+    status: 'NOT_YET_RELEASED',
+    title: { english: 'More' },
+    startDate: { year: 2027 },
+  });
+  assert.equal(summarizeAnilist([node(1, 'OVA')]).film.kind, 'ova');
+  assert.equal(summarizeAnilist([node(2, 'SPECIAL')]).film.kind, 'special');
+  assert.equal(summarizeAnilist([node(3, 'MUSIC')]).film, null);
+
+  const after = {
+    ...show(season(5)),
+    film: { id: 'anilist:1', kind: 'ova', title: 'More' },
+  };
+  assert.deepEqual(diffNotifications(show(season(5)), after), [
+    'An OVA is coming: More',
+  ]);
+});
+
 test('linked shows list their episodes oldest show first', () => {
   const list = seriesEpisodes(fixture(30984));
   assert.deepEqual(

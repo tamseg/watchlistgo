@@ -42,13 +42,15 @@ class NextUp {
 }
 
 class ContinuationFilm {
+  final String kind;
   final String? title;
   final ReleaseDate? date;
 
-  const ContinuationFilm({this.title, this.date});
+  const ContinuationFilm({this.kind = 'movie', this.title, this.date});
 
   factory ContinuationFilm.fromJson(Map<String, dynamic> json) =>
       ContinuationFilm(
+        kind: json['kind'] as String? ?? 'movie',
         title: json['title'] as String?,
         date: ReleaseDate.fromJson(json['date'], json['precision']),
       );

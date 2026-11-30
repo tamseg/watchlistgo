@@ -1,5 +1,7 @@
 const PRECISION_RANK = { year: 1, month: 2, day: 3 };
 const SEASON_FORMATS = new Set(['TV', 'TV_SHORT', 'ONA', null, undefined]);
+const EXTRA_KINDS = { MOVIE: 'movie', OVA: 'ova', SPECIAL: 'special' };
+const EXTRA_NOUNS = { movie: 'a movie', ova: 'an OVA', special: 'a special' };
 const FILM_MIN_RUNTIME = 70;
 const MISMATCH_TOLERANCE = 2;
 const pad = n => String(n).padStart(2, '0');
@@ -26,7 +28,7 @@ function summarizeAnilist(nodes) {
   if (!nodes) return null;
   const upcoming = nodes.filter(n => n.status === 'NOT_YET_RELEASED');
   const season = upcoming.find(n => SEASON_FORMATS.has(n.format));
-  const film = upcoming.find(n => n.format === 'MOVIE');
+  const film = upcoming.find(n => n.format in EXTRA_KINDS);
   return {
     season: season
       ? { title: mediaTitle(season), ...fuzzyDate(season.startDate) }
@@ -34,6 +36,7 @@ function summarizeAnilist(nodes) {
     film: film
       ? {
           id: `anilist:${film.id}`,
+          kind: EXTRA_KINDS[film.format],
           title: mediaTitle(film),
           ...fuzzyDate(film.startDate),
         }
@@ -181,6 +184,7 @@ function deriveSeriesInfo({ details, shows, anilist, now }) {
     (tvmazeFilm
       ? {
           id: `tvmaze:${tvmazeFilm.id}`,
+          kind: 'movie',
           title: tvmazeFilm.name,
           date: tvmazeFilm.airdate ?? null,
           precision: tvmazeFilm.airdate ? 'day' : null,
@@ -338,10 +342,11 @@ function diffNotifications(prev, next) {
     (!prev.film || (prev.film.id != null && prev.film.id !== next.film.id));
   if (newFilm) {
     const name = next.film.title ? `: ${next.film.title}` : '';
+    const noun = EXTRA_NOUNS[next.film.kind] ?? EXTRA_NOUNS.movie;
     messages.push(
       after
-        ? `A movie is coming${name}`
-        : `No new season yet, but a movie is coming${name}`,
+        ? `${noun[0].toUpperCase()}${noun.slice(1)} is coming${name}`
+        : `No new season yet, but ${noun} is coming${name}`,
     );
   }
   return messages;

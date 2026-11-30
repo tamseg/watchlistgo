@@ -87,12 +87,19 @@ String _lastAired(LastEpisode? last) {
 
 typedef StatusLine = ({String label, String value});
 
+const _extras = {
+  'movie': (label: 'New movie', name: 'Movie'),
+  'ova': (label: 'New OVA', name: 'OVA'),
+  'special': (label: 'New special', name: 'Special'),
+};
+
 StatusLine? filmLine(SeriesInfo info, String showName) {
   final film = info.film;
   if (film == null) return null;
+  final extra = _extras[film.kind] ?? _extras['movie']!;
   final title = film.title == null ? '' : stripShowName(film.title!, showName);
-  final name = title.isEmpty ? 'Movie' : title;
-  return (label: 'New movie', value: '$name · ${_when(film.date)}');
+  final name = title.isEmpty ? extra.name : title;
+  return (label: extra.label, value: '$name · ${_when(film.date)}');
 }
 
 StatusLine seriesStatusLine(

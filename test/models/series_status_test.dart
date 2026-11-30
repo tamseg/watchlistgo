@@ -172,6 +172,17 @@ void main() {
       expect(line, (label: 'New movie', value: 'Beyond the System · TBD'));
     });
 
+    test('an upcoming OVA is labelled as an OVA', () {
+      final line = filmLine(
+        info({
+          'state': 'returning',
+          'film': {'kind': 'ova', 'title': null},
+        }),
+        'Show',
+      );
+      expect(line, (label: 'New OVA', value: 'OVA · TBD'));
+    });
+
     test('a new season takes the card over a film', () {
       final parsed = info({
         'state': 'announced',
