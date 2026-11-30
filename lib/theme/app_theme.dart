@@ -104,8 +104,8 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static const dark = AppColors(
-    page: Color(0xFF101016),
-    surface: Color(0xFF1B1B25),
+    page: Color(0xFF0B0B10),
+    surface: Color(0xFF16161E),
     raised: Color(0xFF292836),
     text: Color(0xFFF3F1F8),
     bodyText: Color(0xFFCFCBDA),
