@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
+import 'card_highlight.dart';
 
 class ActionMenuItem {
   final IconData icon;
@@ -46,6 +47,7 @@ class _ActionMenuState extends State<ActionMenu>
   late AnimationController _animationController;
   late Animation<double> _expandAnimation;
   bool _isOpen = false;
+  ValueNotifier<bool>? _cardLight;
 
   @override
   void initState() {
@@ -79,10 +81,13 @@ class _ActionMenuState extends State<ActionMenu>
     _overlayEntry = _createOverlayEntry();
     Overlay.of(context).insert(_overlayEntry!);
     _animationController.forward();
+    _cardLight = CardHighlight.maybeOf(context)?..value = true;
     setState(() => _isOpen = true);
   }
 
   Future<void> _closeMenu() async {
+    _cardLight?.value = false;
+    _cardLight = null;
     await _animationController.reverse();
     _removeOverlay();
     if (mounted) setState(() => _isOpen = false);
