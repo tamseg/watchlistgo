@@ -89,7 +89,7 @@ class _MovieCardState extends State<MovieCard>
         final movieTitle = data['title'] ?? 'Unknown Title';
         final posterUrl = posterUrlOf(data);
 
-        final release = movieReleaseLine(
+        final release = premiereLine(
           data['release_date'] as String?,
           DateTime.now(),
         );

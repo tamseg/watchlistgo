@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../models/movie_status.dart';
 import '../theme/app_theme.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import '../widgets/detail_backdrop.dart';
@@ -70,10 +71,12 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
     final logoPick = LogoWidget.pickLogo(images);
 
     final rating = data['vote_average']?.toStringAsFixed(1) ?? 'N/A';
-    final releaseDate = data['release_date'] ?? 'N/A';
+    final releaseDate = premiereLine(
+      data['release_date'] as String?,
+      DateTime.now(),
+    ).value;
     final runtime = data['runtime']?.toString() ?? 'N/A';
-    final genres =
-        (data['genres'] as List?)?.map((g) => g['name']).join(', ') ?? 'N/A';
+    final genres = genresOf(data);
     final metaIcon = context.colors.mutedIcon;
 
     return SingleChildScrollView(
@@ -119,18 +122,22 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: genres.split(', ').map((genre) {
-                    return Chip(
-                      label: Text(genre),
-                      labelStyle: const TextStyle(fontSize: 12),
-                      padding: EdgeInsets.zero,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    );
-                  }).toList(),
-                ),
+                if (genres.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final genre in genres)
+                        Chip(
+                          label: Text(genre),
+                          labelStyle: const TextStyle(fontSize: 12),
+                          padding: EdgeInsets.zero,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 16),
                 const Text(
                   'Overview',

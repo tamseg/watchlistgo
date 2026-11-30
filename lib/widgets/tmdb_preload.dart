@@ -15,6 +15,11 @@ String? backdropUrlOf(Map<String, dynamic> details) =>
 String? posterUrlOf(Map<String, dynamic> details) =>
     _imageUrl(details['poster_path'], 'w200');
 
+List<String> genresOf(Map<String, dynamic> details) => [
+  for (final genre in details['genres'] as List? ?? const [])
+    if (genre['name'] case final String name when name.isNotEmpty) name,
+];
+
 Future<void> _preloadBatch(
   BuildContext context,
   String type,

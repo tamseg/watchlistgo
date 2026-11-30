@@ -3,7 +3,7 @@ import 'series_status.dart';
 
 final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-StatusLine movieReleaseLine(String? releaseDate, DateTime today) {
+StatusLine premiereLine(String? releaseDate, DateTime today) {
   if (releaseDate == null || !_isoDate.hasMatch(releaseDate)) {
     return (label: 'Release date', value: 'TBD');
   }

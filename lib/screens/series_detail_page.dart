@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
+import '../models/movie_status.dart';
 import '../models/series_info.dart';
 import '../models/series_status.dart';
 import '../services/public_documents.dart';
@@ -260,7 +261,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
 
   Widget _buildSummary(Map<String, dynamic> data) {
     final rating = data['vote_average']?.toStringAsFixed(1) ?? 'N/A';
-    final firstAirDate = data['first_air_date'] ?? 'N/A';
+    final premiere = premiereLine(
+      data['first_air_date'] as String?,
+      DateTime.now(),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Column(
@@ -281,7 +285,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(width: 16),
-                Text('First Aired: $firstAirDate'),
+                Text('${premiere.label}: ${premiere.value}'),
               ],
             ),
           ),
@@ -297,17 +301,17 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
 
   Widget _buildOverview(Map<String, dynamic> data, {required bool heading}) {
     final overview = data['overview'] ?? 'No description available.';
-    final genres =
-        (data['genres'] as List?)?.map((g) => g['name']).join(', ') ?? 'N/A';
+    final genres = genresOf(data);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Genres: $genres',
-            style: TextStyle(color: context.colors.secondaryText),
-          ),
+          if (genres.isNotEmpty)
+            Text(
+              'Genres: ${genres.join(', ')}',
+              style: TextStyle(color: context.colors.secondaryText),
+            ),
           if (heading) ...[
             const Divider(height: 32),
             const Text(
@@ -336,27 +340,30 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       );
     }
     final info = state.value;
-    final String summary;
+    final String status;
+    final int seasons;
+    final int episodes;
     final List<String> badges;
     if (info != null) {
       final name = data['name'] as String? ?? '';
       final line = seriesStatusLine(info, name, detailed: true);
       final film = filmLine(info, name);
-      summary =
-          'Status: ${seriesStateName(info.state)} | '
-          'Seasons: ${info.releasedSeasons} '
-          '(${info.releasedEpisodes} episodes)';
+      status = seriesStateName(info.state);
+      seasons = info.releasedSeasons;
+      episodes = info.releasedEpisodes;
       badges = [
         for (final l in {line, ?film}) '${l.label} · ${l.value}',
       ];
     } else {
-      summary =
-          'Status: ${data['status'] ?? 'N/A'} | '
-          'Seasons: ${data['number_of_seasons'] ?? 'N/A'} '
-          '(${data['number_of_episodes'] ?? 'N/A'} episodes)';
+      status = data['status'] as String? ?? 'N/A';
+      seasons = data['number_of_seasons'] as int? ?? 0;
+      episodes = data['number_of_episodes'] as int? ?? 0;
       final badge = _tmdbEpisodeText(data);
       badges = [?badge];
     }
+    final summary = episodes == 0
+        ? 'Status: $status'
+        : 'Status: $status | Seasons: $seasons ($episodes episodes)';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
