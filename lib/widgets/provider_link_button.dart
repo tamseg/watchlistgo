@@ -76,16 +76,16 @@ class ProviderLinkButton extends StatelessWidget {
         icon: _getProviderLogo(providerId),
         label: Text(
           isLinked ? 'Unlink from $providerName' : 'Link $providerName account',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: AppTheme.darkTextColor,
+            color: context.colors.text,
           ),
         ),
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          side: const BorderSide(color: AppTheme.placeholderColor),
+          side: BorderSide(color: context.colors.placeholder),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

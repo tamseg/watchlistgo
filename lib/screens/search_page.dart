@@ -119,6 +119,7 @@ class SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -127,7 +128,7 @@ class SearchPageState extends State<SearchPage> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: AppTheme.scrolledUnderElevation,
-        shadowColor: AppTheme.scrolledUnderShadowColor,
+        shadowColor: colors.scrolledUnderShadow,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(84),
           child: Padding(
@@ -141,10 +142,7 @@ class SearchPageState extends State<SearchPage> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12.0),
                 border: !_searchFocusNode.hasFocus
-                    ? Border.all(
-                        color: Colors.grey.withValues(alpha: 0.3),
-                        width: 1.0,
-                      )
+                    ? Border.all(color: colors.outline, width: 1.0)
                     : null,
                 gradient: _searchFocusNode.hasFocus
                     ? const LinearGradient(
@@ -198,7 +196,7 @@ class SearchPageState extends State<SearchPage> {
                     vertical: 12.0,
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colors.surface,
                 ),
               ),
             ),
@@ -216,6 +214,24 @@ class SearchPageState extends State<SearchPage> {
     bottom: MediaQuery.paddingOf(context).bottom + 16.0,
   );
 
+  Widget _buildMessage(IconData icon, String text) {
+    final color = context.colors.mutedIcon;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 64, color: color.withValues(alpha: 0.7)),
+          const SizedBox(height: 16),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBody() {
     if (_isLoading) {
       return ListView.builder(
@@ -230,36 +246,14 @@ class SearchPageState extends State<SearchPage> {
     }
 
     if (!_hasSearched) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'Search for movies & series\nto add to your watchlist',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.grey[500]),
-            ),
-          ],
-        ),
+      return _buildMessage(
+        Icons.search,
+        'Search for movies & series\nto add to your watchlist',
       );
     }
 
     if (_results.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'No results found',
-              style: TextStyle(fontSize: 16, color: Colors.grey[500]),
-            ),
-          ],
-        ),
-      );
+      return _buildMessage(Icons.search_off, 'No results found');
     }
 
     return ListView.builder(
@@ -310,6 +304,9 @@ class _SearchResultCard extends StatelessWidget {
     final ratingStr = rating != null ? rating.toStringAsFixed(1) : 'N/A';
 
     final typeLabel = mediaType == 'tv' ? 'Series' : 'Movie';
+    final colors = context.colors;
+    final tagColor = mediaType == 'tv' ? colors.seriesTag : colors.movieTag;
+    final metaStyle = TextStyle(fontSize: 13, color: colors.secondaryText);
 
     return MediaCard(
       title: title,
@@ -319,9 +316,7 @@ class _SearchResultCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
             decoration: BoxDecoration(
-              color: mediaType == 'tv'
-                  ? AppTheme.episodeBadgeColor.withValues(alpha: 0.15)
-                  : AppTheme.primaryColor.withValues(alpha: 0.15),
+              color: tagColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(4.0),
             ),
             child: Text(
@@ -329,30 +324,16 @@ class _SearchResultCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: mediaType == 'tv'
-                    ? AppTheme.episodeBadgeColor
-                    : AppTheme.primaryColor,
+                color: tagColor,
               ),
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            year,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppTheme.secondaryTextColor,
-            ),
-          ),
+          Text(year, style: metaStyle),
           const SizedBox(width: 6),
           const Icon(Icons.star, size: 14, color: AppTheme.ratingStarColor),
           const SizedBox(width: 2),
-          Text(
-            ratingStr,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppTheme.secondaryTextColor,
-            ),
-          ),
+          Text(ratingStr, style: metaStyle),
         ],
       ),
       trailing: isAdded
@@ -360,15 +341,15 @@ class _SearchResultCard extends StatelessWidget {
               onPressed: null,
               icon: const Icon(Icons.check, size: 18),
               label: const Text('Added'),
-              style: TextButton.styleFrom(foregroundColor: Colors.grey),
+              style: TextButton.styleFrom(
+                disabledForegroundColor: colors.mutedIcon,
+              ),
             )
           : TextButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Add'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppTheme.primaryColor,
-              ),
+              style: TextButton.styleFrom(foregroundColor: colors.accent),
             ),
     );
   }

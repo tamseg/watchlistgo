@@ -51,6 +51,15 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Widget _buildSectionTitle(String text) => Text(
+    text,
+    style: TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w400,
+      color: context.colors.secondaryText,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -74,14 +83,7 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             CloudBackupCard(repository: widget.repository),
             const SizedBox(height: 32),
-            const Text(
-              'Insights',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w400,
-                color: AppTheme.secondaryTextColor,
-              ),
-            ),
+            _buildSectionTitle('Insights'),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text(
@@ -97,14 +99,7 @@ class _ProfilePageState extends State<ProfilePage> {
               },
             ),
             const SizedBox(height: 32),
-            const Text(
-              'Preferences',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w400,
-                color: AppTheme.secondaryTextColor,
-              ),
-            ),
+            _buildSectionTitle('Preferences'),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text(
@@ -113,9 +108,9 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               subtitle: Text(
                 widget.themeController.currentTheme,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
-                  color: AppTheme.secondaryTextColor,
+                  color: context.colors.secondaryText,
                 ),
               ),
               onTap: _showThemeDialog,
@@ -144,14 +139,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             const SizedBox(height: 32),
-            const Text(
-              'Actions',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w400,
-                color: AppTheme.secondaryTextColor,
-              ),
-            ),
+            _buildSectionTitle('Actions'),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text(

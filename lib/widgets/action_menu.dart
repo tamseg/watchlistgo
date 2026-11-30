@@ -155,8 +155,11 @@ class _ActionMenuState extends State<ActionMenu>
                         maxWidth: 300,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.colors.raised,
                         borderRadius: BorderRadius.circular(12.0),
+                        border: Border.all(
+                          color: context.colors.floatingOutline,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.15),
@@ -175,11 +178,12 @@ class _ActionMenuState extends State<ActionMenu>
                             children: [
                               for (final item in widget.items) ...[
                                 if (item.separated)
-                                  const Divider(
+                                  Divider(
                                     height: _separatorHeight,
                                     thickness: 1,
                                     indent: 16,
                                     endIndent: 16,
+                                    color: context.colors.outline,
                                   ),
                                 _buildItem(item),
                               ],
@@ -199,7 +203,8 @@ class _ActionMenuState extends State<ActionMenu>
   }
 
   Widget _buildItem(ActionMenuItem item) {
-    final color = item.destructive ? Colors.red : Colors.grey[850];
+    final colors = context.colors;
+    final color = item.destructive ? colors.destructive : colors.text;
     return InkWell(
       onTap: () => _closeMenu().then((_) => item.onTap()),
       child: Padding(
@@ -224,8 +229,8 @@ class _ActionMenuState extends State<ActionMenu>
                   if (item.subtitle case final subtitle?)
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppTheme.secondaryTextColor,
+                      style: TextStyle(
+                        color: colors.secondaryText,
                         fontSize: 13,
                       ),
                     ),
@@ -246,7 +251,7 @@ class _ActionMenuState extends State<ActionMenu>
         padding: EdgeInsets.zero,
         icon: Icon(
           Icons.more_vert,
-          color: _isOpen ? Colors.black : Colors.grey[600],
+          color: _isOpen ? context.colors.text : context.colors.secondaryText,
         ),
         onPressed: _toggleMenu,
       ),

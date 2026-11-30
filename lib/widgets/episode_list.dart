@@ -73,10 +73,7 @@ class _Message extends StatelessWidget {
         child: Center(
           child: Text(
             text,
-            style: const TextStyle(
-              color: AppTheme.secondaryTextColor,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: context.colors.secondaryText, fontSize: 16),
           ),
         ),
       ),
@@ -347,18 +344,18 @@ class _Summary extends StatelessWidget {
               children: [
                 Text(
                   headline,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.darkTextColor,
+                    color: context.colors.text,
                   ),
                 ),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: AppTheme.secondaryTextColor,
+                    style: TextStyle(
+                      color: context.colors.secondaryText,
                       fontSize: 15,
                     ),
                   ),
@@ -470,6 +467,7 @@ class _SeasonHeader extends StatelessWidget {
     final onMark = this.onMark;
     final released = progress?.released ?? 0;
     final complete = released > 0 && progress!.watched == released;
+    final colors = context.colors;
     return Column(
       children: [
         const Divider(height: 1, indent: 16, endIndent: 16),
@@ -485,29 +483,29 @@ class _SeasonHeader extends StatelessWidget {
                     turns: expanded ? 0.25 : 0,
                     duration: _expandDuration,
                     curve: Curves.fastOutSlowIn,
-                    child: const Icon(
+                    child: Icon(
                       Icons.chevron_right,
-                      color: AppTheme.secondaryTextColor,
+                      color: colors.secondaryText,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.darkTextColor,
+                        color: colors.text,
                       ),
                     ),
                   ),
                   if (complete)
-                    const Padding(
-                      padding: EdgeInsets.only(right: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
                       child: Icon(
                         Icons.check,
                         size: 18,
-                        color: AppTheme.secondaryTextColor,
+                        color: colors.secondaryText,
                       ),
                     ),
                   if (progress != null)
@@ -515,8 +513,8 @@ class _SeasonHeader extends StatelessWidget {
                       released == 0
                           ? 'Upcoming'
                           : '${progress.watched}/$released',
-                      style: const TextStyle(
-                        color: AppTheme.secondaryTextColor,
+                      style: TextStyle(
+                        color: colors.secondaryText,
                         fontSize: 15,
                       ),
                     ),
@@ -569,6 +567,7 @@ class _EpisodeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final onUpToHere = this.onUpToHere;
     final date = episodeDate(episode);
+    final colors = context.colors;
     return Semantics(
       label:
           '${episodeCode(episode)}, ${episode.name ?? 'TBA'}, '
@@ -583,7 +582,8 @@ class _EpisodeRow extends StatelessWidget {
               children: [
                 Checkbox(
                   value: watched,
-                  activeColor: AppTheme.navActiveColor,
+                  activeColor: colors.accent,
+                  checkColor: colors.onAccent,
                   onChanged: released ? (value) => onChanged(value!) : null,
                 ),
                 const SizedBox(width: 8),
@@ -599,15 +599,15 @@ class _EpisodeRow extends StatelessWidget {
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: released
-                                ? AppTheme.darkTextColor
-                                : AppTheme.secondaryTextColor,
+                                ? colors.text
+                                : colors.secondaryText,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           date,
-                          style: const TextStyle(
-                            color: AppTheme.secondaryTextColor,
+                          style: TextStyle(
+                            color: colors.secondaryText,
                             fontSize: 14,
                           ),
                         ),

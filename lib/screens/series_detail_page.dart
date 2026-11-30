@@ -91,6 +91,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     final title = data['name'] as String? ?? 'Unknown';
     final backdropUrl = backdropUrlOf(data);
     final pageColor = Theme.of(context).scaffoldBackgroundColor;
+    final colors = context.colors;
     final statusBarHeight = MediaQuery.viewPaddingOf(context).top;
 
     return CustomScrollView(
@@ -108,7 +109,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             scrolledUnderElevation: tabsStuck
                 ? 0
                 : AppTheme.scrolledUnderElevation,
-            shadowColor: AppTheme.scrolledUnderShadowColor,
+            shadowColor: colors.scrolledUnderShadow,
             leading: IconButton(
               onPressed: () => Navigator.maybePop(context),
               icon: SvgPicture.asset(
@@ -123,10 +124,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
               fadeIn: true,
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.darkTextColor,
+                  color: colors.text,
                 ),
               ),
             ),
@@ -165,6 +166,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             pinned: true,
             delegate: _ViewSelectorHeader(
               color: pageColor,
+              shadowColor: colors.scrolledUnderShadow,
               selector: ViewSelector(
                 labels: const ['Episodes', 'Overview'],
                 selected: _view.index,
@@ -260,14 +262,24 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.star, color: AppTheme.ratingStarColor, size: 20),
-              const SizedBox(width: 4),
-              Text(rating, style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(width: 16),
-              Text('First Aired: $firstAirDate'),
-            ],
+          DefaultTextStyle.merge(
+            style: TextStyle(color: context.colors.text),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.star,
+                  color: AppTheme.ratingStarColor,
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  rating,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(width: 16),
+                Text('First Aired: $firstAirDate'),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           LoadedBuilder(
@@ -290,7 +302,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
         children: [
           Text(
             'Genres: $genres',
-            style: const TextStyle(color: AppTheme.secondaryTextColor),
+            style: TextStyle(color: context.colors.secondaryText),
           ),
           if (heading) ...[
             const Divider(height: 32),
@@ -334,7 +346,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             Skeleton.leaf(
               child: Container(
                 height: AppTheme.backdropHeight,
-                color: AppTheme.placeholderColor,
+                color: context.colors.placeholder,
                 child: const Center(child: Icon(Icons.image, size: 50)),
               ),
             ),
@@ -367,10 +379,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   Widget _buildTitleText(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.bold,
-        color: AppTheme.fallbackTitleColor,
+        color: context.colors.text,
       ),
     );
   }
@@ -414,10 +426,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          summary,
-          style: const TextStyle(color: AppTheme.secondaryTextColor),
-        ),
+        Text(summary, style: TextStyle(color: context.colors.secondaryText)),
         for (final text in badges) ...[
           const SizedBox(height: 8),
           _buildBadge(text),
@@ -436,27 +445,23 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   }
 
   Widget _buildBadge(String text) {
+    final info = context.colors.info;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppTheme.episodeBadgeColor.withValues(alpha: 0.1),
+        color: info.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppTheme.episodeBadgeColor.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: info.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.event, color: AppTheme.episodeBadgeColor, size: 18),
+          Icon(Icons.event, color: info, size: 18),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               text,
-              style: const TextStyle(
-                color: AppTheme.episodeBadgeColor,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(color: info, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -493,9 +498,14 @@ class _CollapseFade extends StatelessWidget {
 
 class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
   final Color color;
+  final Color shadowColor;
   final ViewSelector selector;
 
-  const _ViewSelectorHeader({required this.color, required this.selector});
+  const _ViewSelectorHeader({
+    required this.color,
+    required this.shadowColor,
+    required this.selector,
+  });
 
   @override
   double get minExtent => selector.size.height;
@@ -508,7 +518,7 @@ class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
     return Material(
       color: color,
       elevation: overlaps || shrink > 0 ? AppTheme.scrolledUnderElevation : 0,
-      shadowColor: AppTheme.scrolledUnderShadowColor,
+      shadowColor: shadowColor,
       child: Padding(padding: const EdgeInsets.only(left: 16), child: selector),
     );
   }
@@ -516,6 +526,7 @@ class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_ViewSelectorHeader old) =>
       old.color != color ||
+      old.shadowColor != shadowColor ||
       old.selector.selected != selector.selected ||
       old.selector.labels != selector.labels;
 }

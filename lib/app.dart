@@ -32,18 +32,19 @@ class WatchlistGo extends StatelessWidget {
           repository: repository,
           child: SeriesStatusScope(
             tracker: statusTracker,
-            child: SkeletonizerConfig(
-              data: skeletonConfig,
-              child: MaterialApp(
-                navigatorKey: navigatorKey,
-                title: 'WatchlistGo',
-                themeMode: themeController.themeMode,
-                theme: AppTheme.lightTheme,
-                darkTheme: AppTheme.darkTheme,
-                home: HomePage(
-                  repository: repository,
-                  themeController: themeController,
-                ),
+            child: MaterialApp(
+              navigatorKey: navigatorKey,
+              title: 'WatchlistGo',
+              themeMode: themeController.themeMode,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              builder: (context, child) => SkeletonizerConfig(
+                data: skeletonConfigOf(context),
+                child: child!,
+              ),
+              home: HomePage(
+                repository: repository,
+                themeController: themeController,
               ),
             ),
           ),

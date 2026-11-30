@@ -3,18 +3,28 @@ import '../theme/app_theme.dart';
 
 class FloatingSurface extends StatelessWidget {
   final CustomClipper<Path> shape;
+  final bool glow;
   final Widget? child;
 
-  const FloatingSurface({required this.shape, this.child, super.key});
+  const FloatingSurface({
+    required this.shape,
+    this.glow = false,
+    this.child,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return CustomPaint(
-      painter: _ShadowPainter(shape),
-      foregroundPainter: _OutlinePainter(shape),
+      painter: _ShadowPainter(
+        shape,
+        glow ? colors.navShadow : colors.floatingShadow,
+      ),
+      foregroundPainter: _OutlinePainter(shape, colors.floatingOutline),
       child: ClipPath(
         clipper: shape,
-        child: ColoredBox(color: AppTheme.floatingSurfaceColor, child: child),
+        child: ColoredBox(color: colors.raised, child: child),
       ),
     );
   }
@@ -41,37 +51,35 @@ bool _shapeChanged(CustomClipper<Path> shape, CustomClipper<Path> old) =>
 
 class _ShadowPainter extends CustomPainter {
   final CustomClipper<Path> shape;
+  final BoxShadow shadow;
 
-  const _ShadowPainter(this.shape);
+  const _ShadowPainter(this.shape, this.shadow);
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = shape.getClip(size);
     final outside = Path.combine(
       PathOperation.difference,
-      Path()..addRect((Offset.zero & size).inflate(32)),
+      Path()..addRect((Offset.zero & size).inflate(48)),
       path,
     );
     canvas
       ..save()
       ..clipPath(outside)
-      ..drawPath(
-        path.shift(const Offset(0, 4)),
-        Paint()
-          ..color = AppTheme.floatingShadowColor
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      )
+      ..drawPath(path.shift(shadow.offset), shadow.toPaint())
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_ShadowPainter old) => _shapeChanged(shape, old.shape);
+  bool shouldRepaint(_ShadowPainter old) =>
+      old.shadow != shadow || _shapeChanged(shape, old.shape);
 }
 
 class _OutlinePainter extends CustomPainter {
   final CustomClipper<Path> shape;
+  final Color color;
 
-  const _OutlinePainter(this.shape);
+  const _OutlinePainter(this.shape, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -80,10 +88,11 @@ class _OutlinePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = AppTheme.floatingOutlineColor,
+        ..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(_OutlinePainter old) => _shapeChanged(shape, old.shape);
+  bool shouldRepaint(_OutlinePainter old) =>
+      old.color != color || _shapeChanged(shape, old.shape);
 }

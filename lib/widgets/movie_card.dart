@@ -54,10 +54,10 @@ class _MovieCardState extends State<MovieCard>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           Icons.check_circle,
           size: 18,
-          color: AppTheme.navActiveColor,
+          color: context.colors.accent,
           semanticLabel: 'Watched',
         ),
         menu,

@@ -74,6 +74,7 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
     final runtime = data['runtime']?.toString() ?? 'N/A';
     final genres =
         (data['genres'] as List?)?.map((g) => g['name']).join(', ') ?? 'N/A';
+    final metaIcon = context.colors.mutedIcon;
 
     return SingleChildScrollView(
       child: Column(
@@ -86,38 +87,33 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.star,
-                      color: AppTheme.ratingStarColor,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      rating,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                DefaultTextStyle.merge(
+                  style: TextStyle(color: context.colors.text),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.star,
+                        color: AppTheme.ratingStarColor,
+                        size: 20,
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    const Icon(
-                      Icons.calendar_today,
-                      color: AppTheme.metaIconColor,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(releaseDate),
-                    const SizedBox(width: 16),
-                    const Icon(
-                      Icons.timer,
-                      color: AppTheme.metaIconColor,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 4),
-                    Text('$runtime min'),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        rating,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Icon(Icons.calendar_today, color: metaIcon, size: 18),
+                      const SizedBox(width: 4),
+                      Text(releaseDate),
+                      const SizedBox(width: 16),
+                      Icon(Icons.timer, color: metaIcon, size: 18),
+                      const SizedBox(width: 4),
+                      Text('$runtime min'),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -178,7 +174,7 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             Skeleton.leaf(
               child: Container(
                 height: AppTheme.backdropHeight,
-                color: AppTheme.placeholderColor,
+                color: context.colors.placeholder,
                 child: const Center(child: Icon(Icons.image, size: 50)),
               ),
             ),
@@ -211,10 +207,10 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
   Widget _buildTitleText(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.bold,
-        color: AppTheme.fallbackTitleColor,
+        color: context.colors.text,
       ),
     );
   }

@@ -135,7 +135,8 @@ class _ViewTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppTheme.darkTextColor : AppTheme.metaIconColor;
+    final colors = context.colors;
+    final color = selected ? colors.text : colors.mutedIcon;
     final count = this.count;
     final text = TextSpan(
       children: [
@@ -152,7 +153,7 @@ class _ViewTab extends StatelessWidget {
             text: '  $count',
             style: TextStyle(
               fontSize: size.fontSize - 2,
-              color: AppTheme.metaIconColor,
+              color: colors.mutedIcon,
             ),
           ),
       ],
@@ -177,6 +178,7 @@ class _ViewTab extends StatelessWidget {
                   foregroundPainter: _UnderlinePainter(
                     progress: progress,
                     thickness: size.underline,
+                    color: colors.accent,
                   ),
                   child: child,
                 ),
@@ -197,8 +199,13 @@ class _ViewTab extends StatelessWidget {
 class _UnderlinePainter extends CustomPainter {
   final double progress;
   final double thickness;
+  final Color color;
 
-  const _UnderlinePainter({required this.progress, required this.thickness});
+  const _UnderlinePainter({
+    required this.progress,
+    required this.thickness,
+    required this.color,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -213,11 +220,13 @@ class _UnderlinePainter extends CustomPainter {
         size.height,
         Radius.circular(thickness / 2),
       ),
-      Paint()..color = AppTheme.navActiveColor,
+      Paint()..color = color,
     );
   }
 
   @override
   bool shouldRepaint(_UnderlinePainter old) =>
-      old.progress != progress || old.thickness != thickness;
+      old.progress != progress ||
+      old.thickness != thickness ||
+      old.color != color;
 }

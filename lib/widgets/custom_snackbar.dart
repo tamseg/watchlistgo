@@ -36,42 +36,44 @@ void showSnackBarOn(
         AppTheme.floatingSideMargin,
         12,
       ),
-      content: FloatingSurface(
-        shape: const PillShape(),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _height),
-          child: Padding(
-            padding: EdgeInsets.only(left: 22, right: hasAction ? 8 : 22),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    message,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppTheme.darkTextColor,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                if (hasAction)
-                  TextButton(
-                    onPressed: () {
-                      messenger.hideCurrentSnackBar();
-                      onAction();
-                    },
+      content: Builder(
+        builder: (context) => FloatingSurface(
+          shape: const PillShape(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _height),
+            child: Padding(
+              padding: EdgeInsets.only(left: 22, right: hasAction ? 8 : 22),
+              child: Row(
+                children: [
+                  Expanded(
                     child: Text(
-                      actionLabel,
-                      style: const TextStyle(
-                        color: AppTheme.navActiveColor,
+                      message,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.colors.text,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-              ],
+                  if (hasAction)
+                    TextButton(
+                      onPressed: () {
+                        messenger.hideCurrentSnackBar();
+                        onAction();
+                      },
+                      child: Text(
+                        actionLabel,
+                        style: TextStyle(
+                          color: context.colors.accent,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

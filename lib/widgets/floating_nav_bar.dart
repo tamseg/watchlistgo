@@ -104,7 +104,9 @@ class FloatingNavBar extends StatelessWidget {
                       return Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          Positioned.fill(child: FloatingSurface(shape: shape)),
+                          Positioned.fill(
+                            child: FloatingSurface(shape: shape, glow: true),
+                          ),
                           Positioned(
                             left: bulgeX - _indicatorSize / 2,
                             top: _selectedCenterY - _indicatorSize / 2,
@@ -112,9 +114,7 @@ class FloatingNavBar extends StatelessWidget {
                             height: _indicatorSize,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: AppTheme.navActiveColor.withValues(
-                                  alpha: 0.12,
-                                ),
+                                color: context.colors.accentContainer,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -198,6 +198,7 @@ class _NavIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Semantics(
       button: true,
       selected: selected,
@@ -215,9 +216,7 @@ class _NavIcon extends StatelessWidget {
           duration: _slideDuration,
           curve: Curves.easeInOut,
           child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(
-              end: selected ? AppTheme.navActiveColor : AppTheme.metaIconColor,
-            ),
+            tween: ColorTween(end: selected ? colors.accent : colors.mutedIcon),
             duration: _slideDuration,
             curve: Curves.easeInOut,
             builder: (context, color, _) => Icon(

@@ -47,7 +47,7 @@ class MediaCard extends StatelessWidget {
     ),
   );
 
-  Widget _poster() {
+  Widget _poster(Color placeholder) {
     final url = posterUrl;
     if (url == null) return const Icon(Icons.movie);
     return CachedNetworkImage(
@@ -55,20 +55,20 @@ class MediaCard extends StatelessWidget {
       fit: BoxFit.cover,
       fadeInDuration: Duration.zero,
       fadeOutDuration: Duration.zero,
-      placeholder: (context, url) =>
-          Container(color: AppTheme.placeholderColor),
+      placeholder: (context, url) => Container(color: placeholder),
       errorWidget: (context, url, error) => const Icon(Icons.movie),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       constraints: const BoxConstraints(
         minHeight: AppTheme.cardHeight,
         maxHeight: AppTheme.cardHeight,
       ),
-      decoration: AppTheme.cardDecoration,
+      decoration: colors.cardDecoration(),
       margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
       child: Card(
         elevation: 0,
@@ -90,10 +90,8 @@ class MediaCard extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8.0),
                     child: Skeleton.replace(
-                      replacement: const ColoredBox(
-                        color: AppTheme.placeholderColor,
-                      ),
-                      child: _poster(),
+                      replacement: ColoredBox(color: colors.placeholder),
+                      child: _poster(colors.placeholder),
                     ),
                   ),
                 ),

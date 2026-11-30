@@ -6,12 +6,15 @@ import '../theme/app_theme.dart';
 const skeletonPatience = Duration(seconds: 8);
 const firstScreenCards = 8;
 
-PaintingEffect _skeletonEffect(Brightness brightness) => const ShimmerEffect(
-  baseColor: AppTheme.skeletonBaseColor,
-  highlightColor: AppTheme.skeletonHighlightColor,
-);
-
-const skeletonConfig = SkeletonizerConfigData(effectResolver: _skeletonEffect);
+SkeletonizerConfigData skeletonConfigOf(BuildContext context) {
+  final colors = context.colors;
+  return SkeletonizerConfigData(
+    effectResolver: (_) => ShimmerEffect(
+      baseColor: colors.skeletonBase,
+      highlightColor: colors.skeletonHighlight,
+    ),
+  );
+}
 
 String placeholderText(int words) => List.filled(words, 'xxxxxxx').join(' ');
 

@@ -76,24 +76,15 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
       widget.views.isEmpty ? null : widget.views[_selectedView];
 
   Widget _buildEmptyState(List<String> lines) {
+    final color = context.colors.mutedIcon;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            widget.emptyIcon,
-            size: 64,
-            color: AppTheme.metaIconColor.withValues(alpha: 0.5),
-          ),
+          Icon(widget.emptyIcon, size: 64, color: color.withValues(alpha: 0.5)),
           for (final line in lines) ...[
             const SizedBox(height: 8),
-            Text(
-              line,
-              style: const TextStyle(
-                color: AppTheme.metaIconColor,
-                fontSize: 16,
-              ),
-            ),
+            Text(line, style: TextStyle(color: color, fontSize: 16)),
           ],
         ],
       ),
@@ -174,7 +165,7 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: AppTheme.scrolledUnderElevation,
-            shadowColor: AppTheme.scrolledUnderShadowColor,
+            shadowColor: context.colors.scrolledUnderShadow,
             flexibleSpace: FlexibleSpaceBar(
               centerTitle: false,
               titlePadding: EdgeInsetsDirectional.only(

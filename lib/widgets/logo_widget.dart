@@ -288,10 +288,10 @@ class _LogoWidgetState extends State<LogoWidget> {
         alignment: Alignment.bottomLeft,
         child: Text(
           widget.fallbackTitle,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: AppTheme.fallbackTitleColor,
+            color: context.colors.text,
           ),
         ),
       ),

@@ -107,7 +107,7 @@ class _CloudBackupCardState extends State<CloudBackupCard> {
 
         return Container(
           decoration: BoxDecoration(
-            color: AppTheme.scaffoldColor,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -147,12 +147,12 @@ class _CloudBackupCardState extends State<CloudBackupCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Cloud Backup',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.darkTextColor,
+                              color: context.colors.text,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -160,9 +160,9 @@ class _CloudBackupCardState extends State<CloudBackupCard> {
                             isLinked
                                 ? 'Linked via ${_getProviderDisplayName(activeProviderId)}'
                                 : 'Connect an account to safely back up and sync your watchlists.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: AppTheme.secondaryTextColor,
+                              color: context.colors.secondaryText,
                             ),
                           ),
                         ],
