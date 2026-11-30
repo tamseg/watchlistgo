@@ -49,6 +49,7 @@ class WatchlistPage<T> extends StatefulWidget {
 
 class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
   int _selectedView = 0;
+  bool _scrolledUnder = false;
   final _started = <int>{};
   final _ready = <int>{};
 
@@ -153,54 +154,66 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            primary: false,
-            pinned: true,
-            expandedHeight: _expandedHeaderHeight + selectorHeight,
-            toolbarHeight: _collapsedBarHeight,
-            automaticallyImplyLeading: false,
-            backgroundColor: pageColor,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: AppTheme.scrolledUnderElevation,
-            shadowColor: context.colors.scrolledUnderShadow,
-            flexibleSpace: FlexibleSpaceBar(
-              centerTitle: false,
-              titlePadding: EdgeInsetsDirectional.only(
-                start: _contentInset,
-                bottom: _titleBottomPadding + selectorHeight,
-              ),
-              expandedTitleScale: _expandedTitleSize / _collapsedTitleSize,
-              title: Text(
-                widget.title,
-                style: const TextStyle(
-                  fontSize: _collapsedTitleSize,
-                  fontWeight: FontWeight.w700,
+      body: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (notification) {
+          final under =
+              notification.metrics.pixels >
+              _expandedHeaderHeight - _collapsedBarHeight;
+          if (notification.depth == 0 && under != _scrolledUnder) {
+            setState(() => _scrolledUnder = under);
+          }
+          return false;
+        },
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              primary: false,
+              pinned: true,
+              expandedHeight: _expandedHeaderHeight + selectorHeight,
+              toolbarHeight: _collapsedBarHeight,
+              automaticallyImplyLeading: false,
+              backgroundColor: pageColor,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: AppTheme.scrolledUnderElevation,
+              shadowColor: context.colors.scrolledUnderShadow,
+              shape: context.colors.headerEdge(scrolledUnder: _scrolledUnder),
+              flexibleSpace: FlexibleSpaceBar(
+                centerTitle: false,
+                titlePadding: EdgeInsetsDirectional.only(
+                  start: _contentInset,
+                  bottom: _titleBottomPadding + selectorHeight,
+                ),
+                expandedTitleScale: _expandedTitleSize / _collapsedTitleSize,
+                title: Text(
+                  widget.title,
+                  style: const TextStyle(
+                    fontSize: _collapsedTitleSize,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
+              bottom: view == null
+                  ? null
+                  : PreferredSize(
+                      preferredSize: Size.fromHeight(
+                        ViewSelectorSize.small.height,
+                      ),
+                      child: ViewSelector(
+                        labels: [for (final v in widget.views) v.label],
+                        counts: [
+                          for (final v in widget.views)
+                            widget.items.where(v.includes).length,
+                        ],
+                        selected: _selectedView,
+                        onSelected: _select,
+                        inset: _contentInset,
+                      ),
+                    ),
             ),
-            bottom: view == null
-                ? null
-                : PreferredSize(
-                    preferredSize: Size.fromHeight(
-                      ViewSelectorSize.small.height,
-                    ),
-                    child: ViewSelector(
-                      labels: [for (final v in widget.views) v.label],
-                      counts: [
-                        for (final v in widget.views)
-                          widget.items.where(v.includes).length,
-                      ],
-                      selected: _selectedView,
-                      onSelected: _select,
-                      inset: _contentInset,
-                    ),
-                  ),
-          ),
-          content,
-        ],
+            content,
+          ],
+        ),
       ),
     );
   }

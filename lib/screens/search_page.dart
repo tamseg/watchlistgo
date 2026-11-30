@@ -132,6 +132,7 @@ class SearchPageState extends State<SearchPage> {
         notificationPredicate: (_) => false,
         elevation: _scrolledUnder ? AppTheme.scrolledUnderElevation : 0,
         shadowColor: colors.scrolledUnderShadow,
+        shape: colors.headerEdge(scrolledUnder: _scrolledUnder),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(84),
           child: Padding(

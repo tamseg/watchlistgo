@@ -32,6 +32,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   final _scroll = ScrollController();
   final _collapse = ValueNotifier(0.0);
   final _tabsStuck = ValueNotifier(false);
+  final _barScrolledUnder = ValueNotifier(false);
   double _episodesOffset = 0;
   double _contentStart = 0;
   double _contentEnd = 0;
@@ -45,6 +46,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       final range = AppTheme.backdropHeight - kToolbarHeight;
       _collapse.value = (_scroll.offset / range).clamp(0.0, 1.0);
       _tabsStuck.value = _following == true && _scroll.offset >= _tabsPinOffset;
+      _barScrolledUnder.value = _scroll.offset > range && !_tabsStuck.value;
     });
   }
 
@@ -64,6 +66,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     _scroll.dispose();
     _collapse.dispose();
     _tabsStuck.dispose();
+    _barScrolledUnder.dispose();
     super.dispose();
   }
 
@@ -98,18 +101,19 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        ValueListenableBuilder<bool>(
-          valueListenable: _tabsStuck,
-          builder: (context, tabsStuck, _) => SliverAppBar(
+        ListenableBuilder(
+          listenable: Listenable.merge([_tabsStuck, _barScrolledUnder]),
+          builder: (context, _) => SliverAppBar(
             pinned: true,
             expandedHeight: AppTheme.backdropHeight,
             backgroundColor: pageColor,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
-            scrolledUnderElevation: tabsStuck
+            scrolledUnderElevation: _tabsStuck.value
                 ? 0
                 : AppTheme.scrolledUnderElevation,
             shadowColor: colors.scrolledUnderShadow,
+            shape: colors.headerEdge(scrolledUnder: _barScrolledUnder.value),
             leading: IconButton(
               onPressed: () => Navigator.maybePop(context),
               icon: SvgPicture.asset(
@@ -166,7 +170,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             pinned: true,
             delegate: _ViewSelectorHeader(
               color: pageColor,
-              shadowColor: colors.scrolledUnderShadow,
+              colors: colors,
               selector: ViewSelector(
                 labels: const ['Episodes', 'Overview'],
                 selected: _view.index,
@@ -498,12 +502,12 @@ class _CollapseFade extends StatelessWidget {
 
 class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
   final Color color;
-  final Color shadowColor;
+  final AppColors colors;
   final ViewSelector selector;
 
   const _ViewSelectorHeader({
     required this.color,
-    required this.shadowColor,
+    required this.colors,
     required this.selector,
   });
 
@@ -515,10 +519,12 @@ class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) {
+    final scrolledUnder = overlaps || shrink > 0;
     return Material(
       color: color,
-      elevation: overlaps || shrink > 0 ? AppTheme.scrolledUnderElevation : 0,
-      shadowColor: shadowColor,
+      elevation: scrolledUnder ? AppTheme.scrolledUnderElevation : 0,
+      shadowColor: colors.scrolledUnderShadow,
+      shape: colors.headerEdge(scrolledUnder: scrolledUnder),
       child: Padding(padding: const EdgeInsets.only(left: 16), child: selector),
     );
   }
@@ -526,7 +532,7 @@ class _ViewSelectorHeader extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_ViewSelectorHeader old) =>
       old.color != color ||
-      old.shadowColor != shadowColor ||
+      old.colors != colors ||
       old.selector.selected != selector.selected ||
       old.selector.labels != selector.labels;
 }

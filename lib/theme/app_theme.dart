@@ -24,6 +24,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color skeletonBase;
   final Color skeletonHighlight;
   final Color scrolledUnderShadow;
+  final Color scrolledUnderEdge;
   final BoxShadow cardShadow;
   final BoxShadow litCardShadow;
   final BoxShadow floatingShadow;
@@ -52,6 +53,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.skeletonBase,
     required this.skeletonHighlight,
     required this.scrolledUnderShadow,
+    required this.scrolledUnderEdge,
     required this.cardShadow,
     required this.litCardShadow,
     required this.floatingShadow,
@@ -89,6 +91,7 @@ class AppColors extends ThemeExtension<AppColors> {
     skeletonBase: Color(0xFFE6E6E9),
     skeletonHighlight: Color(0xFFF4F4F6),
     scrolledUnderShadow: Color(0x66000000),
+    scrolledUnderEdge: Colors.transparent,
     cardShadow: BoxShadow(
       color: Color(0x1F000000),
       blurRadius: 8,
@@ -123,6 +126,7 @@ class AppColors extends ThemeExtension<AppColors> {
     skeletonBase: Color(0xFF242330),
     skeletonHighlight: Color(0xFF302F3D),
     scrolledUnderShadow: Color(0xCC000000),
+    scrolledUnderEdge: Color(0xFF3B394A),
     cardShadow: BoxShadow(color: Colors.transparent),
     litCardShadow: _neonGlow,
     floatingShadow: BoxShadow(
@@ -138,6 +142,12 @@ class AppColors extends ThemeExtension<AppColors> {
     borderRadius: BorderRadius.circular(12.0),
     border: Border.all(color: lit ? litCardBorder : cardBorder),
     boxShadow: [lit ? litCardShadow : cardShadow],
+  );
+
+  Border headerEdge({required bool scrolledUnder}) => Border(
+    bottom: BorderSide(
+      color: scrolledUnder ? scrolledUnderEdge : Colors.transparent,
+    ),
   );
 
   @override
@@ -171,6 +181,7 @@ class AppColors extends ThemeExtension<AppColors> {
       skeletonBase: c(skeletonBase, other.skeletonBase),
       skeletonHighlight: c(skeletonHighlight, other.skeletonHighlight),
       scrolledUnderShadow: c(scrolledUnderShadow, other.scrolledUnderShadow),
+      scrolledUnderEdge: c(scrolledUnderEdge, other.scrolledUnderEdge),
       cardShadow: s(cardShadow, other.cardShadow),
       litCardShadow: s(litCardShadow, other.litCardShadow),
       floatingShadow: s(floatingShadow, other.floatingShadow),
