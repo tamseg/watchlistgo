@@ -30,18 +30,17 @@ async function notifyMovieReleases({
       if (movie?.release_date !== today) continue;
 
       const fids = await followerFids(db, 'movies', id, onWatchlist);
-      if (fids.length) {
-        await sendPush({
-          fids,
-          title: `🎬 ${movie.title}`,
-          body: 'Now in theaters!',
-          type: 'movie',
-          id,
-          imagePath: movie.backdrop_path,
-        });
-      }
+      const sent = await sendPush({
+        db,
+        fids,
+        title: `🎬 ${movie.title}`,
+        body: 'Now in theaters!',
+        type: 'movie',
+        id,
+        imagePath: movie.backdrop_path,
+      });
       await stateRef.set({ notifiedRelease: true }, { merge: true });
-      log(`${movie.title}: released (${fids.length})`);
+      log(`${movie.title}: released (${sent}/${fids.length})`);
     } catch (e) {
       log(`Failed to check movie ${id}: ${e.message}`);
     }

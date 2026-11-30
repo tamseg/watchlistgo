@@ -45,18 +45,19 @@ async function releaseEpisodes({ db, now = new Date(), log = console.log }) {
     try {
       const info = (await db.doc(`seriesInfo/${push.tmdbId}`).get()).data();
       const fids = await seriesFollowerFids(db, push.tmdbId);
-      if (fids.length) {
-        await sendPush({
-          fids,
-          title: `📺 ${info?.name ?? 'New episode'}`,
-          body: push.body,
-          type: 'tv',
-          id: push.tmdbId,
-          imagePath: info?.backdropPath,
-        });
-      }
+      const sent = await sendPush({
+        db,
+        fids,
+        title: `📺 ${info?.name ?? 'New episode'}`,
+        body: push.body,
+        type: 'tv',
+        id: push.tmdbId,
+        imagePath: info?.backdropPath,
+      });
       done.push(...push.ids);
-      log(`${info?.name ?? push.tmdbId}: ${push.body} (${fids.length})`);
+      log(
+        `${info?.name ?? push.tmdbId}: ${push.body} (${sent}/${fids.length})`,
+      );
     } catch (e) {
       log(`Failed to announce releases of ${push.tmdbId}: ${e.message}`);
     }

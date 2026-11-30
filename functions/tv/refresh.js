@@ -145,17 +145,16 @@ async function notifyFollowers(db, notifications, { dryRun = false, log }) {
     }
     try {
       const fids = await seriesFollowerFids(db, n.tmdbId);
-      if (fids.length) {
-        await sendPush({
-          fids,
-          title: `📺 ${n.title}`,
-          body: n.body,
-          type: 'tv',
-          id: n.tmdbId,
-          imagePath: n.backdropPath,
-        });
-      }
-      log(`${n.title}: ${n.body} (${fids.length})`);
+      const sent = await sendPush({
+        db,
+        fids,
+        title: `📺 ${n.title}`,
+        body: n.body,
+        type: 'tv',
+        id: n.tmdbId,
+        imagePath: n.backdropPath,
+      });
+      log(`${n.title}: ${n.body} (${sent}/${fids.length})`);
     } catch (e) {
       log(`Failed to notify ${n.title}: ${e.message}`);
     }
