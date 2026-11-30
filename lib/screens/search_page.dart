@@ -49,6 +49,7 @@ class SearchPageState extends State<SearchPage> {
   List<Map<String, dynamic>> _results = [];
   bool _isLoading = false;
   bool _hasSearched = false;
+  bool _scrolledUnder = false;
 
   @override
   void dispose() {
@@ -66,6 +67,7 @@ class SearchPageState extends State<SearchPage> {
         _results = [];
         _hasSearched = false;
         _isLoading = false;
+        _scrolledUnder = false;
       });
       return;
     }
@@ -86,6 +88,7 @@ class SearchPageState extends State<SearchPage> {
         _results = results;
         _isLoading = false;
         _hasSearched = true;
+        if (results.isEmpty) _scrolledUnder = false;
       });
     }
   }
@@ -126,8 +129,8 @@ class SearchPageState extends State<SearchPage> {
         toolbarHeight: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: AppTheme.scrolledUnderElevation,
+        notificationPredicate: (_) => false,
+        elevation: _scrolledUnder ? AppTheme.scrolledUnderElevation : 0,
         shadowColor: colors.scrolledUnderShadow,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(84),
@@ -203,7 +206,16 @@ class SearchPageState extends State<SearchPage> {
           ),
         ),
       ),
-      body: _buildBody(),
+      body: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (notification) {
+          final under = notification.metrics.extentBefore > 0;
+          if (notification.depth == 0 && under != _scrolledUnder) {
+            setState(() => _scrolledUnder = under);
+          }
+          return false;
+        },
+        child: _buildBody(),
+      ),
     );
   }
 
