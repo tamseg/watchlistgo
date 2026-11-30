@@ -109,6 +109,12 @@ void main() {
     expect(find.byKey(const ValueKey('cat')), findsNothing);
   });
 
+  testWidgets('a few short views start at the content inset', (tester) async {
+    await pumpPage(tester, ['cat']);
+
+    expect(tester.getTopLeft(find.bySemanticsLabel('Short, 1')).dx, 26);
+  });
+
   testWidgets('too many views scroll sideways instead of overflowing', (
     tester,
   ) async {

@@ -93,6 +93,7 @@ class _ViewSelectorState extends State<ViewSelector> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
+      width: double.infinity,
       height: widget.size.height,
       child: SingleChildScrollView(
         controller: _scroll,
