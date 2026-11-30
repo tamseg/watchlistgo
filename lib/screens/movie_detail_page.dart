@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import '../widgets/detail_backdrop.dart';
 import '../widgets/tmdb_preload.dart';
 import '../widgets/logo_widget.dart';
 import '../widgets/skeleton.dart';
@@ -80,7 +80,11 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildBackdropHeader(backdropUrl, logoPick, title),
+          DetailBackdrop(
+            backdropUrl: backdropUrl,
+            logo: logoPick,
+            title: title,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Column(
@@ -142,75 +146,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBackdropHeader(
-    String? backdropUrl,
-    (String url, bool isSvg)? logoPick,
-    String title,
-  ) {
-    final maxLogoWidth =
-        MediaQuery.of(context).size.width * AppTheme.detailLogoMaxWidthFactor;
-
-    return SizedBox(
-      height: AppTheme.backdropHeight,
-      width: double.infinity,
-      child: Stack(
-        children: [
-          if (backdropUrl != null)
-            Container(
-              height: AppTheme.backdropHeight,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: CachedNetworkImageProvider(backdropUrl),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            )
-          else
-            Skeleton.leaf(
-              child: Container(
-                height: AppTheme.backdropHeight,
-                color: context.colors.placeholder,
-                child: const Center(child: Icon(Icons.image, size: 50)),
-              ),
-            ),
-          Positioned(
-            left: 16,
-            bottom: 16,
-            child: SizedBox(
-              width: maxLogoWidth,
-              height: AppTheme.detailLogoHeight,
-              child: logoPick != null
-                  ? LogoWidget(
-                      logoUrl: logoPick.$1,
-                      isSvg: logoPick.$2,
-                      backdropUrl: backdropUrl,
-                      fallbackTitle: title,
-                      maxWidth: maxLogoWidth,
-                      maxHeight: AppTheme.detailLogoHeight,
-                    )
-                  : Align(
-                      alignment: Alignment.bottomLeft,
-                      child: _buildTitleText(title),
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTitleText(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 28,
-        fontWeight: FontWeight.bold,
-        color: context.colors.text,
       ),
     );
   }

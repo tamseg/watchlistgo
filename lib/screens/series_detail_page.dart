@@ -2,12 +2,12 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
 import '../models/series_info.dart';
 import '../models/series_status.dart';
 import '../services/public_documents.dart';
+import '../widgets/detail_backdrop.dart';
 import '../widgets/episode_list.dart';
 import '../widgets/loaded_builder.dart';
 import '../widgets/logo_widget.dart';
@@ -145,10 +145,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                     collapseMode: CollapseMode.pin,
                     background: Padding(
                       padding: EdgeInsets.only(top: statusBarHeight),
-                      child: _buildBackdropHeader(
-                        backdropUrl,
-                        LogoWidget.pickLogo(images),
-                        title,
+                      child: DetailBackdrop(
+                        backdropUrl: backdropUrl,
+                        logo: LogoWidget.pickLogo(images),
+                        title: title,
                       ),
                     ),
                   ),
@@ -318,75 +318,6 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
           const SizedBox(height: 12),
           Text(overview, style: const TextStyle(fontSize: 16, height: 1.5)),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBackdropHeader(
-    String? backdropUrl,
-    (String url, bool isSvg)? logoPick,
-    String title,
-  ) {
-    final maxLogoWidth =
-        MediaQuery.of(context).size.width * AppTheme.detailLogoMaxWidthFactor;
-
-    return SizedBox(
-      height: AppTheme.backdropHeight,
-      width: double.infinity,
-      child: Stack(
-        children: [
-          if (backdropUrl != null)
-            Container(
-              height: AppTheme.backdropHeight,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: CachedNetworkImageProvider(backdropUrl),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            )
-          else
-            Skeleton.leaf(
-              child: Container(
-                height: AppTheme.backdropHeight,
-                color: context.colors.placeholder,
-                child: const Center(child: Icon(Icons.image, size: 50)),
-              ),
-            ),
-          Positioned(
-            left: 16,
-            bottom: 16,
-            child: SizedBox(
-              width: maxLogoWidth,
-              height: AppTheme.detailLogoHeight,
-              child: logoPick != null
-                  ? LogoWidget(
-                      logoUrl: logoPick.$1,
-                      isSvg: logoPick.$2,
-                      backdropUrl: backdropUrl,
-                      fallbackTitle: title,
-                      maxWidth: maxLogoWidth,
-                      maxHeight: AppTheme.detailLogoHeight,
-                    )
-                  : Align(
-                      alignment: Alignment.bottomLeft,
-                      child: _buildTitleText(title),
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTitleText(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 28,
-        fontWeight: FontWeight.bold,
-        color: context.colors.text,
       ),
     );
   }

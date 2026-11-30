@@ -284,7 +284,8 @@ class _LogoWidgetState extends State<LogoWidget> {
       fit: BoxFit.contain,
       alignment: Alignment.bottomLeft,
       placeholder: (_, __) => const SizedBox.shrink(),
-      errorWidget: (_, __, ___) => Align(
+      errorWidget: (_, __, ___) => FittedBox(
+        fit: BoxFit.scaleDown,
         alignment: Alignment.bottomLeft,
         child: Text(
           widget.fallbackTitle,

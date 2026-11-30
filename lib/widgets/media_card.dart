@@ -61,16 +61,19 @@ class _MediaCardState extends State<MediaCard> {
     super.dispose();
   }
 
-  Widget _poster(Color placeholder) {
+  Widget _poster(AppColors colors) {
     final url = widget.posterUrl;
-    if (url == null) return const Icon(Icons.movie);
+    final missing = DecoratedBox(
+      decoration: BoxDecoration(gradient: colors.headerGradient),
+    );
+    if (url == null) return missing;
     return CachedNetworkImage(
       imageUrl: url,
       fit: BoxFit.cover,
       fadeInDuration: Duration.zero,
       fadeOutDuration: Duration.zero,
-      placeholder: (context, url) => Container(color: placeholder),
-      errorWidget: (context, url, error) => const Icon(Icons.movie),
+      placeholder: (context, url) => ColoredBox(color: colors.placeholder),
+      errorWidget: (context, url, error) => missing,
     );
   }
 
@@ -99,7 +102,7 @@ class _MediaCardState extends State<MediaCard> {
                   borderRadius: BorderRadius.circular(8.0),
                   child: Skeleton.replace(
                     replacement: ColoredBox(color: colors.placeholder),
-                    child: _poster(colors.placeholder),
+                    child: _poster(colors),
                   ),
                 ),
               ),
