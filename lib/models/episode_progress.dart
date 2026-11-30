@@ -28,8 +28,10 @@ class EpisodeProgress {
       ],
       specials = [
         for (final e in episodes)
-          if (e.type == EpisodeType.significantSpecial) e,
+          if (!e.isRegular && !_recap.hasMatch(e.name ?? '')) e,
       ];
+
+  static final _recap = RegExp(r'\brecap\b', caseSensitive: false);
 
   late final List<Episode> released = [
     for (final e in regular)

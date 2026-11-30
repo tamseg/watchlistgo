@@ -13,6 +13,7 @@ Episode ep(
   int? number,
   EpisodeType type = EpisodeType.regular,
   DateTime? airstamp,
+  String? name,
 }) => Episode(
   id: id,
   show: show,
@@ -20,6 +21,7 @@ Episode ep(
   number: number ?? id % 100,
   type: type,
   airstamp: airstamp ?? aired,
+  name: name,
 );
 
 final season1 = [for (var i = 101; i <= 104; i++) ep(i)];
@@ -30,7 +32,13 @@ final season2 = [
 ];
 final special = ep(900, number: null, type: EpisodeType.significantSpecial);
 final minor = ep(901, number: null, type: EpisodeType.insignificantSpecial);
-final episodes = [...season1, ...season2, special, minor];
+final recap = ep(
+  902,
+  number: null,
+  type: EpisodeType.insignificantSpecial,
+  name: 'Episode 0 Recap',
+);
+final episodes = [...season1, ...season2, special, minor, recap];
 
 EpisodeProgress progress(List<int> watched) =>
     EpisodeProgress(episodes, {for (final id in watched) id: null}, now);
@@ -88,9 +96,9 @@ void main() {
       );
     });
 
-    test('keep only significant specials, apart from the seasons', () {
+    test('keep every special except recaps, apart from the seasons', () {
       final p = progress([]);
-      expect(p.specials, [special]);
+      expect(p.specials, [special, minor]);
       expect(p.seasons.expand((s) => s.episodes), isNot(contains(special)));
     });
   });
