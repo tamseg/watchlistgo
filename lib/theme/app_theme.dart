@@ -210,7 +210,7 @@ class AppTheme {
     );
   }
 
-  static const double floatingSideMargin = 24.0;
+  static const double floatingSideMargin = 6.0;
   static const double scrolledUnderElevation = 3.0;
   static const Color ratingStarColor = Colors.amber;
 
