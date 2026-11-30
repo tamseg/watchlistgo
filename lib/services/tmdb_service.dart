@@ -17,10 +17,20 @@ class TMDBService {
     return json.encode(result.data);
   }
 
-  Future<Map<String, dynamic>?> _cachedGet(
+  Future<Map<String, dynamic>?> _get(
     Map<String, Object> request,
-    String cacheKey,
-  ) async {
+    String cacheKey, {
+    required bool cache,
+  }) async {
+    if (!cache) {
+      try {
+        return json.decode(await _call(request));
+      } catch (e) {
+        debugPrint('TMDB fetch failed for $cacheKey: $e');
+        return null;
+      }
+    }
+
     final prefs = await SharedPreferences.getInstance();
 
     try {
@@ -55,12 +65,23 @@ class TMDBService {
     }
   }
 
-  Future<Map<String, dynamic>?> getDetails(String type, int id) =>
-      _cachedGet({'op': 'details', 'type': type, 'id': id}, 'tmdb_${type}_$id');
+  Future<Map<String, dynamic>?> getDetails(
+    String type,
+    int id, {
+    bool cache = true,
+  }) => _get(
+    {'op': 'details', 'type': type, 'id': id},
+    'tmdb_${type}_$id',
+    cache: cache,
+  );
 
-  Future<Map<String, dynamic>?> getImages(String type, int id) => _cachedGet({
-    'op': 'images',
-    'type': type,
-    'id': id,
-  }, 'tmdb_${type}_images_$id');
+  Future<Map<String, dynamic>?> getImages(
+    String type,
+    int id, {
+    bool cache = true,
+  }) => _get(
+    {'op': 'images', 'type': type, 'id': id},
+    'tmdb_${type}_images_$id',
+    cache: cache,
+  );
 }

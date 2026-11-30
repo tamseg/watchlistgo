@@ -1,18 +1,20 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import '../theme/app_theme.dart';
 import 'logo_widget.dart';
+import 'skeleton.dart';
 
 class DetailBackdrop extends StatelessWidget {
   final String? backdropUrl;
   final (String url, bool isSvg)? logo;
   final String title;
+  final bool cache;
 
   const DetailBackdrop({
     required this.backdropUrl,
     required this.logo,
     required this.title,
+    this.cache = true,
     super.key,
   });
 
@@ -34,7 +36,7 @@ class DetailBackdrop extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 image: DecorationImage(
-                  image: CachedNetworkImageProvider(backdropUrl),
+                  image: networkImage(backdropUrl, cache: cache),
                   fit: BoxFit.cover,
                 ),
               ),
@@ -58,6 +60,7 @@ class DetailBackdrop extends StatelessWidget {
                 fallbackTitle: title,
                 maxWidth: maxLogoWidth,
                 maxHeight: AppTheme.detailLogoHeight,
+                cache: cache,
               ),
             )
           else

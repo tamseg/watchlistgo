@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/custom_snackbar.dart';
+import 'movie_detail_page.dart';
+import 'series_detail_page.dart';
 import '../widgets/media_card.dart';
 import '../widgets/tmdb_preload.dart';
 
@@ -324,6 +326,14 @@ class _SearchResultCard extends StatelessWidget {
     return MediaCard(
       title: title,
       posterUrl: posterUrl,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => mediaType == 'tv'
+              ? SeriesDetailPage(seriesId: item['id'], cache: isAdded)
+              : MovieDetailPage(movieId: item['id'], cache: isAdded),
+        ),
+      ),
       subtitleWidget: Row(
         children: [
           Container(

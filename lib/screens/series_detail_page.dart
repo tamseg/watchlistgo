@@ -8,6 +8,7 @@ import '../models/movie_status.dart';
 import '../models/series_info.dart';
 import '../models/series_status.dart';
 import '../services/public_documents.dart';
+import '../services/series_request_service.dart';
 import '../widgets/detail_backdrop.dart';
 import '../widgets/episode_list.dart';
 import '../widgets/loaded_builder.dart';
@@ -22,7 +23,13 @@ enum _SeriesView { episodes, overview }
 
 class SeriesDetailPage extends StatefulWidget {
   final int seriesId;
-  const SeriesDetailPage({required this.seriesId, super.key});
+  final bool cache;
+
+  const SeriesDetailPage({
+    required this.seriesId,
+    this.cache = true,
+    super.key,
+  });
 
   @override
   State<SeriesDetailPage> createState() => _SeriesDetailPageState();
@@ -39,6 +46,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   double _contentEnd = 0;
   bool? _following;
   _SeriesView _view = _SeriesView.overview;
+  Loaded<SeriesInfo>? _resolvedStatus;
 
   @override
   void initState() {
@@ -54,12 +62,29 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _seriesData ??= loadDetailPage(context, 'tv', widget.seriesId);
+    _seriesData ??= _load();
     if (_following != null) return;
     final repository = RepositoryScope.of(context);
     final following = repository.currentSeriesIds.contains(widget.seriesId);
     _following = following;
     if (following) _view = _SeriesView.episodes;
+  }
+
+  Future<List<Map<String, dynamic>?>> _load() async {
+    final page = loadDetailPage(
+      context,
+      'tv',
+      widget.seriesId,
+      cache: widget.cache,
+    );
+    if (!widget.cache) {
+      final id = widget.seriesId;
+      _resolvedStatus = await SeriesRequestService()
+          .request([id], track: false)
+          .then((_) => PublicDocuments().seriesInfoFromServer(id))
+          .timeout(skeletonPatience, onTimeout: () => loadingDocument);
+    }
+    return page;
   }
 
   @override
@@ -150,6 +175,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                         backdropUrl: backdropUrl,
                         logo: LogoWidget.pickLogo(images),
                         title: title,
+                        cache: widget.cache,
                       ),
                     ),
                   ),
@@ -290,10 +316,14 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             ),
           ),
           const SizedBox(height: 12),
-          LoadedBuilder(
-            watch: () => PublicDocuments().seriesInfo(widget.seriesId),
-            builder: (context, info) => _buildStatus(data, info),
-          ),
+          if (_resolvedStatus?.status == LoadStatus.unavailable)
+            _buildStatus(data, unavailableDocument)
+          else
+            LoadedBuilder(
+              initial: _resolvedStatus?.value,
+              watch: () => PublicDocuments().seriesInfo(widget.seriesId),
+              builder: (context, info) => _buildStatus(data, info),
+            ),
         ],
       ),
     );
@@ -307,19 +337,22 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (genres.isNotEmpty)
-            Text(
-              'Genres: ${genres.join(', ')}',
-              style: TextStyle(color: context.colors.secondaryText),
-            ),
           if (heading) ...[
-            const Divider(height: 32),
+            const Divider(height: 16),
+            const SizedBox(height: 16),
             const Text(
               'Overview',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 12),
           ],
-          const SizedBox(height: 12),
+          if (genres.isNotEmpty) ...[
+            Text(
+              'Genres: ${genres.join(', ')}',
+              style: TextStyle(color: context.colors.secondaryText),
+            ),
+            const SizedBox(height: 12),
+          ],
           Text(overview, style: const TextStyle(fontSize: 16, height: 1.5)),
         ],
       ),
@@ -339,51 +372,30 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
         ),
       );
     }
+    final secondary = TextStyle(color: context.colors.secondaryText);
     final info = state.value;
-    final String status;
-    final int seasons;
-    final int episodes;
-    final List<String> badges;
-    if (info != null) {
-      final name = data['name'] as String? ?? '';
-      final line = seriesStatusLine(info, name, detailed: true);
-      final film = filmLine(info, name);
-      status = seriesStateName(info.state);
-      seasons = info.releasedSeasons;
-      episodes = info.releasedEpisodes;
-      badges = [
-        for (final l in {line, ?film}) '${l.label} · ${l.value}',
-      ];
-    } else {
-      status = data['status'] as String? ?? 'N/A';
-      seasons = data['number_of_seasons'] as int? ?? 0;
-      episodes = data['number_of_episodes'] as int? ?? 0;
-      final badge = _tmdbEpisodeText(data);
-      badges = [?badge];
-    }
+    if (info == null) return Text('Status unavailable', style: secondary);
+
+    final name = data['name'] as String? ?? '';
+    final line = seriesStatusLine(info, name, detailed: true);
+    final film = filmLine(info, name);
+    final status = seriesStateName(info.state);
+    final episodes = info.releasedEpisodes;
     final summary = episodes == 0
         ? 'Status: $status'
-        : 'Status: $status | Seasons: $seasons ($episodes episodes)';
+        : 'Status: $status | Seasons: ${info.releasedSeasons} '
+              '($episodes episodes)';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(summary, style: TextStyle(color: context.colors.secondaryText)),
-        for (final text in badges) ...[
+        Text(summary, style: secondary),
+        for (final l in {line, ?film}) ...[
           const SizedBox(height: 8),
-          _buildBadge(text),
+          _buildBadge('${l.label} · ${l.value}'),
         ],
       ],
     );
-  }
-
-  String? _tmdbEpisodeText(Map<String, dynamic> data) {
-    final next = data['next_episode_to_air'];
-    final last = data['last_episode_to_air'];
-    final episode = next ?? last;
-    if (episode == null) return null;
-    final code = 'S${episode['season_number']}E${episode['episode_number']}';
-    return '${next != null ? 'Next' : 'Last'}: $code - ${episode['air_date']}';
   }
 
   Widget _buildBadge(String text) {

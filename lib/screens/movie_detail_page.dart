@@ -10,7 +10,9 @@ import '../widgets/skeleton.dart';
 
 class MovieDetailPage extends StatefulWidget {
   final int movieId;
-  const MovieDetailPage({required this.movieId, super.key});
+  final bool cache;
+
+  const MovieDetailPage({required this.movieId, this.cache = true, super.key});
 
   @override
   State<MovieDetailPage> createState() => _MovieDetailPageState();
@@ -22,7 +24,12 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _movieData ??= loadDetailPage(context, 'movie', widget.movieId);
+    _movieData ??= loadDetailPage(
+      context,
+      'movie',
+      widget.movieId,
+      cache: widget.cache,
+    );
   }
 
   @override
@@ -87,6 +94,7 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             backdropUrl: backdropUrl,
             logo: logoPick,
             title: title,
+            cache: widget.cache,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -122,8 +130,13 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Overview',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
                 if (genres.isNotEmpty) ...[
-                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -137,13 +150,8 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 12),
                 ],
-                const SizedBox(height: 16),
-                const Text(
-                  'Overview',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
                 Text(
                   overview,
                   style: const TextStyle(fontSize: 16, height: 1.5),

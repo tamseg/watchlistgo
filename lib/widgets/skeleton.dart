@@ -30,10 +30,17 @@ final placeholderDetails = <String, dynamic>{
   ],
 };
 
-Future<void> precacheNetworkImage(BuildContext context, String? url) async {
+ImageProvider networkImage(String url, {bool cache = true}) =>
+    cache ? CachedNetworkImageProvider(url) : NetworkImage(url);
+
+Future<void> precacheNetworkImage(
+  BuildContext context,
+  String? url, {
+  bool cache = true,
+}) async {
   if (url == null) return;
   await precacheImage(
-    CachedNetworkImageProvider(url),
+    networkImage(url, cache: cache),
     context,
     onError: (error, stackTrace) {},
   );

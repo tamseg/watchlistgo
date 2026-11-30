@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'package:palette_generator/palette_generator.dart';
 import '../theme/app_theme.dart';
+import 'skeleton.dart';
 
 class LogoWidget extends StatefulWidget {
   final String logoUrl;
@@ -13,6 +13,7 @@ class LogoWidget extends StatefulWidget {
   final String fallbackTitle;
   final double maxWidth;
   final double maxHeight;
+  final bool cache;
 
   const LogoWidget({
     super.key,
@@ -22,6 +23,7 @@ class LogoWidget extends StatefulWidget {
     required this.fallbackTitle,
     required this.maxWidth,
     required this.maxHeight,
+    this.cache = true,
   });
 
   static (String url, bool isSvg)? pickLogo(Map<String, dynamic>? imagesData) {
@@ -94,7 +96,7 @@ class _LogoWidgetState extends State<LogoWidget> {
           final svgResponse = await http.get(Uri.parse(widget.logoUrl));
           if (svgResponse.statusCode == 200) {
             _svgData = svgResponse.body;
-            _svgCache[widget.logoUrl] = _svgData!;
+            if (widget.cache) _svgCache[widget.logoUrl] = _svgData!;
           }
         }
 
@@ -113,7 +115,7 @@ class _LogoWidgetState extends State<LogoWidget> {
       } else {
         try {
           final logoPalette = await PaletteGenerator.fromImageProvider(
-            CachedNetworkImageProvider(widget.logoUrl),
+            networkImage(widget.logoUrl, cache: widget.cache),
             size: const Size(100, 50),
           );
           logoColor = logoPalette.dominantColor?.color ?? Colors.black;
@@ -157,7 +159,7 @@ class _LogoWidgetState extends State<LogoWidget> {
 
   Future<Color> _sampleBackdropBehindLogo() async {
     final smallUrl = widget.backdropUrl!.replaceFirst('/w1280/', '/w780/');
-    final provider = CachedNetworkImageProvider(smallUrl);
+    final provider = networkImage(smallUrl, cache: widget.cache);
     final stream = provider.resolve(const ImageConfiguration());
     final completer = Completer<ImageInfo>();
     late ImageStreamListener listener;
@@ -279,12 +281,11 @@ class _LogoWidgetState extends State<LogoWidget> {
       );
     }
 
-    Widget image = CachedNetworkImage(
-      imageUrl: widget.logoUrl,
+    Widget image = Image(
+      image: networkImage(widget.logoUrl, cache: widget.cache),
       fit: BoxFit.contain,
       alignment: Alignment.bottomLeft,
-      placeholder: (_, __) => const SizedBox.shrink(),
-      errorWidget: (_, __, ___) => FittedBox(
+      errorBuilder: (_, __, ___) => FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.bottomLeft,
         child: Text(

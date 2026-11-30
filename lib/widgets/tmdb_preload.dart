@@ -62,19 +62,21 @@ Future<void> preloadCards(
 Future<List<Map<String, dynamic>?>> loadDetailPage(
   BuildContext context,
   String type,
-  int id,
-) async {
+  int id, {
+  bool cache = true,
+}) async {
   final tmdb = TMDBService();
   final results = await Future.wait([
-    tmdb.getDetails(type, id),
-    tmdb.getImages(type, id),
+    tmdb.getDetails(type, id, cache: cache),
+    tmdb.getImages(type, id, cache: cache),
   ]);
   final details = results[0];
   if (details == null || !context.mounted) return results;
   final logo = LogoWidget.pickLogo(results[1]);
   await Future.wait([
-    precacheNetworkImage(context, backdropUrlOf(details)),
-    if (logo != null && !logo.$2) precacheNetworkImage(context, logo.$1),
+    precacheNetworkImage(context, backdropUrlOf(details), cache: cache),
+    if (logo != null && !logo.$2)
+      precacheNetworkImage(context, logo.$1, cache: cache),
   ]).timeout(skeletonPatience, onTimeout: () => const []);
   return results;
 }

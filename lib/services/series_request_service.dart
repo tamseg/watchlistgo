@@ -11,11 +11,12 @@ class SeriesRequestService {
     : _functions =
           functions ?? FirebaseFunctions.instanceFor(region: 'me-west1');
 
-  Future<void> request(List<int> tmdbIds) async {
+  Future<void> request(List<int> tmdbIds, {bool track = true}) async {
     if (tmdbIds.isEmpty) return;
     try {
       await _functions.httpsCallable('requestSeries').call({
         'tmdbIds': tmdbIds,
+        'track': track,
       });
     } catch (e) {
       debugPrint('Series request failed: $e');

@@ -19,6 +19,21 @@ class PublicDocuments {
   Stream<Loaded<SeriesInfo>> seriesInfo(int tmdbId) =>
       _watch('seriesInfo/$tmdbId', SeriesInfo.fromJson);
 
+  Future<Loaded<SeriesInfo>> seriesInfoFromServer(int tmdbId) async {
+    try {
+      final snap = await _firestore
+          .doc('seriesInfo/$tmdbId')
+          .get(const GetOptions(source: Source.server));
+      if (!snap.exists) return unavailableDocument;
+      return (
+        status: LoadStatus.ready,
+        value: SeriesInfo.fromJson(snap.data()!),
+      );
+    } catch (_) {
+      return unavailableDocument;
+    }
+  }
+
   Stream<Loaded<SeriesEpisodes>> seriesEpisodes(int tmdbId) =>
       _watch('seriesEpisodes/$tmdbId', SeriesEpisodes.fromJson);
 
