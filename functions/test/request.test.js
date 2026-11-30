@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validIds } = require('../tv/request');
+const { validIds, changedSince } = require('../tv/request');
 const { grantQuota, HOURLY_NEW_SHOWS } = require('../tv/quota');
 
 const now = new Date('2026-11-26T12:30:00Z');
@@ -13,6 +13,21 @@ test('only positive whole numbers are accepted, once each', () => {
     validIds(Array.from({ length: 900 }, (_, i) => i + 1)).length,
     500,
   );
+});
+
+test('a show changed on TVmaze after our last refresh is due', () => {
+  const prev = { refreshedAt: new Date('2026-11-25T00:00:00Z') };
+  const at = iso => new Date(iso).getTime() / 1000;
+  const changed = changedSince(prev, [
+    { id: 1, updated: at('2026-11-26T08:00:00Z') },
+    { id: 2, updated: at('2026-11-24T08:00:00Z') },
+    null,
+  ]);
+  assert.deepEqual([...changed], ['1']);
+});
+
+test('without a refresh time nothing counts as changed', () => {
+  assert.equal(changedSince({}, [{ id: 1, updated: 1 }]).size, 0);
 });
 
 test('a new hour starts with the full quota', () => {

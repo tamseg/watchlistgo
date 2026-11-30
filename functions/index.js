@@ -52,6 +52,7 @@ exports.requestSeries = onCall(
     return requestSeries({
       db: getFirestore(),
       tmdbIds: request.data?.tmdbIds,
+      track: request.data?.track !== false,
     });
   },
 );

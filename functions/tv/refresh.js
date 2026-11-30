@@ -168,13 +168,17 @@ async function resolveNewFollow({
   after,
   now,
   allowed = async () => true,
+  updatedIds = new Set(),
+  checkAnilist = false,
   log = console.log,
 }) {
   if (!isFollowing(after) || isFollowing(before)) return false;
   const at = now ?? new Date();
   const ref = db.doc(`seriesInfo/${tmdbId}`);
   const prev = (await ref.get()).data();
-  if (prev && !refreshDue(prev, new Set(), at)) return false;
+  const due =
+    refreshDue(prev, updatedIds, at) || (checkAnilist && anilistDue(prev, at));
+  if (prev && !due) return false;
   if (!(await allowed())) return false;
   if (prev) {
     const withAnilist = anilistDue(prev, at);
