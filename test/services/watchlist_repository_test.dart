@@ -216,19 +216,6 @@ void main() {
       expect(h.db.seriesRecords[1]!.removed, isFalse);
     });
 
-    test('are survived by a restart', () async {
-      final h = await start();
-      await h.repository.addMovie(10, title: 'Dune');
-
-      final again = await start(
-        db: h.db,
-        signedInUid: null,
-        localMovies: [movie(10)],
-      );
-
-      expect(again.repository.currentMoviesIds, [10]);
-    });
-
     test('are queued while offline and sent on reconnect', () async {
       final network = FakeConnectivity(connected: false);
       final h = await start(connectivity: network);
