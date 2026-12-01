@@ -55,7 +55,8 @@ class FirebaseAuthService implements AuthService {
           throw FirebaseAuthException(
             code: 'requires-recent-login',
             message:
-                'For your security, please Unlink and Link your Google account again before forgetting your profile.',
+                'For your security, please Unlink and Link your Google '
+                'account again before forgetting your profile.',
           );
         }
         rethrow;

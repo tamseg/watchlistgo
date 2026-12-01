@@ -25,7 +25,9 @@ class _ActionsPageState extends State<ActionsPage> {
         return AlertDialog(
           title: const Text('Clear all watchlists?'),
           content: const Text(
-            'Are you sure you want to remove all saved movies and TV shows? Your profile and settings will remain, but your lists will be completely emptied. This cannot be undone.',
+            'Are you sure you want to remove all saved movies and TV shows? '
+            'Your profile and settings will remain, but your lists will be '
+            'completely emptied. This cannot be undone.',
           ),
           actions: [
             TextButton(
@@ -70,7 +72,9 @@ class _ActionsPageState extends State<ActionsPage> {
         return AlertDialog(
           title: const Text('Permanently forget your profile?'),
           content: const Text(
-            'This will permanently erase your profile, wipe your cloud backups, and delete all your watchlists and notification settings. We will have no record of you. This cannot be undone.',
+            'This will permanently erase your profile, wipe your cloud '
+            'backups, and delete all your watchlists and notification '
+            'settings. We will have no record of you. This cannot be undone.',
           ),
           actions: [
             TextButton(

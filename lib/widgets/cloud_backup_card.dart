@@ -44,7 +44,8 @@ class _CloudBackupCardState extends State<CloudBackupCard> {
             title: const Text('Replace local data?'),
             content: const Text(
               'This account already has watchlists. '
-              'Linking it will replace your current data with the data from this account.',
+              'Linking it will replace your current data with the data '
+              'from this account.',
             ),
             actions: [
               TextButton(
@@ -104,6 +105,7 @@ class _CloudBackupCardState extends State<CloudBackupCard> {
         if (isLinked && user.providerData.isNotEmpty) {
           activeProviderId = user.providerData.first.providerId;
         }
+        final providerName = _getProviderDisplayName(activeProviderId);
 
         return Container(
           decoration: BoxDecoration(
@@ -158,8 +160,9 @@ class _CloudBackupCardState extends State<CloudBackupCard> {
                           const SizedBox(height: 4),
                           Text(
                             isLinked
-                                ? 'Linked via ${_getProviderDisplayName(activeProviderId)}'
-                                : 'Connect an account to safely back up and sync your watchlists.',
+                                ? 'Linked via $providerName'
+                                : 'Connect an account to safely back up and '
+                                      'sync your watchlists.',
                             style: TextStyle(
                               fontSize: 14,
                               color: context.colors.secondaryText,

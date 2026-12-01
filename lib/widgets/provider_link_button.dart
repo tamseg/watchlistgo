@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
+const _wikimediaThumbs = 'https://upload.wikimedia.org/wikipedia/commons/thumb';
+
 class ProviderLinkButton extends StatelessWidget {
   final String providerId;
   final bool isLinked;
@@ -33,15 +35,18 @@ class ProviderLinkButton extends StatelessWidget {
     switch (id) {
       case 'google.com':
         logoUrl =
-            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png';
+            '$_wikimediaThumbs/c/c1/Google_%22G%22_logo.svg/'
+            '1024px-Google_%22G%22_logo.svg.png';
         break;
       case 'facebook.com':
         logoUrl =
-            'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/2021_Facebook_icon.svg/1024px-2021_Facebook_icon.svg.png';
+            '$_wikimediaThumbs/b/b8/2021_Facebook_icon.svg/'
+            '1024px-2021_Facebook_icon.svg.png';
         break;
       case 'apple.com':
         logoUrl =
-            'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Apple_logo_black.svg/1024px-Apple_logo_black.svg.png';
+            '$_wikimediaThumbs/f/fa/Apple_logo_black.svg/'
+            '1024px-Apple_logo_black.svg.png';
         break;
     }
 
