@@ -13,12 +13,16 @@ class SearchPage extends StatefulWidget {
   final List<int> followedMoviesIds;
   final void Function(int id, String? title) onAddSeries;
   final void Function(int id, String? title) onAddMovie;
+  final void Function(int id) onRemoveSeries;
+  final void Function(int id) onRemoveMovie;
 
   const SearchPage({
     required this.followedSeriesIds,
     required this.followedMoviesIds,
     required this.onAddSeries,
     required this.onAddMovie,
+    required this.onRemoveSeries,
+    required this.onRemoveMovie,
     super.key,
   });
 
@@ -109,9 +113,9 @@ class SearchPageState extends State<SearchPage> {
     final id = item['id'] as int;
     final mediaType = item['media_type'] as String;
     final title = titleOf(item);
-    final typeLabel = mediaType == 'tv' ? 'Series' : 'Movies';
+    final isSeries = mediaType == 'tv';
 
-    if (mediaType == 'tv') {
+    if (isSeries) {
       widget.onAddSeries(id, title);
     } else {
       widget.onAddMovie(id, title);
@@ -121,7 +125,16 @@ class SearchPageState extends State<SearchPage> {
 
     showCustomSnackBar(
       context,
-      'Added "${title ?? unknownTitle}" to $typeLabel',
+      'Added "${title ?? unknownTitle}" to ${isSeries ? 'Series' : 'Movies'}',
+      actionLabel: 'Undo',
+      onAction: () {
+        if (isSeries) {
+          widget.onRemoveSeries(id);
+        } else {
+          widget.onRemoveMovie(id);
+        }
+        if (mounted) setState(() {});
+      },
     );
   }
 

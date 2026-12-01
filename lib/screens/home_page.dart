@@ -228,6 +228,8 @@ class _HomePageState extends State<HomePage> {
               followedMoviesIds: [for (final m in followedMovies) m.tmdbId],
               onAddSeries: _addSeries,
               onAddMovie: _addMovie,
+              onRemoveSeries: widget.repository.removeSeries,
+              onRemoveMovie: widget.repository.removeMovie,
             ),
           ),
           _KeepAlivePage(
