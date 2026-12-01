@@ -22,10 +22,21 @@ String? titleOf(Map<String, dynamic> details) =>
 String ratingOf(Map<String, dynamic> details) =>
     (details['vote_average'] as num?)?.toStringAsFixed(1) ?? 'N/A';
 
-List<String> genresOf(Map<String, dynamic> details) => [
+const _normalizedGenres = {
+  878: ['Sci-Fi'],
+  10759: ['Action', 'Adventure'],
+  10765: ['Sci-Fi', 'Fantasy'],
+  10768: ['War', 'Politics'],
+};
+
+List<String> _genreNames(Map genre) =>
+    _normalizedGenres[genre['id']] ??
+    [if (genre['name'] case final String name when name.isNotEmpty) name];
+
+List<String> genresOf(Map<String, dynamic> details) => {
   for (final genre in details['genres'] as List? ?? const [])
-    if (genre['name'] case final String name when name.isNotEmpty) name,
-];
+    ..._genreNames(genre),
+}.toList();
 
 Future<void> _preloadBatch(
   BuildContext context,
