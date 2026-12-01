@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../models/movie_status.dart';
 import '../theme/app_theme.dart';
-import 'package:skeletonizer/skeletonizer.dart';
+import '../widgets/back_arrow_button.dart';
 import '../widgets/detail_backdrop.dart';
+import '../widgets/detail_page_future.dart';
 import '../widgets/tmdb_preload.dart';
 import '../widgets/logo_widget.dart';
-import '../widgets/skeleton.dart';
 
 class MovieDetailPage extends StatefulWidget {
   final int movieId;
@@ -40,32 +39,12 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: SvgPicture.asset(
-            'assets/arrow_left.svg',
-            width: 24,
-            height: 24,
-          ),
-        ),
+        leading: const BackArrowButton(),
       ),
       extendBodyBehindAppBar: true,
       body: Padding(
         padding: EdgeInsets.only(top: statusBarHeight),
-        child: FutureBuilder<List<Map<String, dynamic>?>>(
-          future: _movieData,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Skeletonizer(child: _buildBody(placeholderDetails, null));
-            }
-            if (snapshot.hasError ||
-                !snapshot.hasData ||
-                snapshot.data![0] == null) {
-              return const Center(child: Text('Error loading details'));
-            }
-            return _buildBody(snapshot.data![0]!, snapshot.data![1]);
-          },
-        ),
+        child: DetailPageFuture(future: _movieData, builder: _buildBody),
       ),
     );
   }

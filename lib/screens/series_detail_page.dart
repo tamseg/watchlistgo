@@ -2,14 +2,15 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
 import '../models/movie_status.dart';
 import '../models/series_info.dart';
 import '../models/series_status.dart';
 import '../services/public_documents.dart';
 import '../services/series_request_service.dart';
+import '../widgets/back_arrow_button.dart';
 import '../widgets/detail_backdrop.dart';
+import '../widgets/detail_page_future.dart';
 import '../widgets/episode_list.dart';
 import '../widgets/loaded_builder.dart';
 import '../widgets/logo_widget.dart';
@@ -99,20 +100,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: FutureBuilder<List<Map<String, dynamic>?>>(
-        future: _seriesData,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Skeletonizer(child: _buildPage(placeholderDetails, null));
-          }
-          if (snapshot.hasError ||
-              !snapshot.hasData ||
-              snapshot.data![0] == null) {
-            return const Center(child: Text('Error loading details'));
-          }
-          return _buildPage(snapshot.data![0]!, snapshot.data![1]);
-        },
-      ),
+      body: DetailPageFuture(future: _seriesData, builder: _buildPage),
     );
   }
 
@@ -140,14 +128,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                 : AppTheme.scrolledUnderElevation,
             shadowColor: colors.scrolledUnderShadow,
             shape: colors.headerEdge(scrolledUnder: _barScrolledUnder.value),
-            leading: IconButton(
-              onPressed: () => Navigator.maybePop(context),
-              icon: SvgPicture.asset(
-                'assets/arrow_left.svg',
-                width: 24,
-                height: 24,
-              ),
-            ),
+            leading: const BackArrowButton(),
             title: _CollapseFade(
               progress: _collapse,
               interval: const Interval(0.5, 0.9),
