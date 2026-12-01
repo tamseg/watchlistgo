@@ -4,160 +4,94 @@ import '../models/series_status.dart';
 import '../models/series_info.dart';
 import '../services/public_documents.dart';
 import 'loaded_builder.dart';
-import '../services/tmdb_service.dart';
 import '../screens/series_detail_page.dart';
 import 'media_card.dart';
 import 'series_status_scope.dart';
+import 'tmdb_card_loader.dart';
 import 'tmdb_preload.dart';
 import 'skeleton.dart';
 import 'action_menu.dart';
 import 'repository_scope.dart';
 import 'series_card_menu.dart';
 
-class SeriesCard extends StatefulWidget {
+class SeriesCard extends StatelessWidget {
   final int seriesId;
   final VoidCallback onRemove;
 
   const SeriesCard({required this.seriesId, required this.onRemove, super.key});
 
   @override
-  State<SeriesCard> createState() => _SeriesCardState();
-}
-
-class _SeriesCardState extends State<SeriesCard>
-    with AutomaticKeepAliveClientMixin {
-  late Future<Map<String, dynamic>?> _seriesData;
-  final TMDBService _tmdbService = TMDBService();
-
-  @override
-  void initState() {
-    super.initState();
-    _seriesData = _tmdbService.getDetails('tv', widget.seriesId);
-  }
-
-  @override
-  bool get wantKeepAlive => true;
-
-  Widget _statusLines(StatusLine line, TextTheme theme) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        line.label,
-        style: theme.labelMedium,
-        overflow: TextOverflow.ellipsis,
-      ),
-      Text(
-        line.value,
-        style: theme.bodyMedium,
-        overflow: TextOverflow.ellipsis,
-      ),
-    ],
-  );
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
     return LoadedBuilder(
-      watch: () => PublicDocuments().seriesInfo(widget.seriesId),
-      initial: SeriesStatusScope.trackerOf(context)?.infoOf(widget.seriesId),
-      builder: _buildCard,
+      watch: () => PublicDocuments().seriesInfo(seriesId),
+      initial: SeriesStatusScope.trackerOf(context)?.infoOf(seriesId),
+      builder: (context, infoState) => TmdbCardLoader(
+        type: 'tv',
+        id: seriesId,
+        errorTitle: 'Error loading series',
+        errorTrailing: ActionMenu(items: [ActionMenuItem.remove(onRemove)]),
+        builder: (context, data) => _buildCard(context, data, infoState),
+      ),
     );
   }
 
-  Widget _buildCard(BuildContext context, Loaded<SeriesInfo> infoState) {
+  Widget _buildSubtitle(
+    BuildContext context,
+    Map<String, dynamic> data,
+    String title,
+    Loaded<SeriesInfo> infoState,
+  ) {
     final info = infoState.value;
-    return FutureBuilder<Map<String, dynamic>?>(
-      future: _seriesData,
-      initialData: _tmdbService.peekDetails('tv', widget.seriesId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return MediaCard.skeleton();
-        }
+    if (info != null) {
+      final line = seriesStatusLine(info, title);
+      return StatusLines(label: line.label, value: line.value);
+    }
+    if (infoState.status == LoadStatus.loading) {
+      return Skeletonizer(
+        child: StatusLines(
+          label: placeholderText(2),
+          value: placeholderText(3),
+        ),
+      );
+    }
+    final next = data['next_episode_to_air'];
+    final episode = next ?? data['last_episode_to_air'];
+    if (episode == null) {
+      return Text(
+        'No upcoming episodes',
+        style: Theme.of(context).textTheme.bodyMedium,
+      );
+    }
+    final s = episode['season_number'];
+    final e = episode['episode_number'];
+    return StatusLines(
+      label: next != null ? 'Next Episode:' : 'Last Episode:',
+      value: 'S${s}E$e · ${episode['air_date']}',
+    );
+  }
 
-        if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
-          return MediaCard(
-            title: 'Error loading series',
-            subtitle: 'Tap to retry',
-            trailing: ActionMenu(
-              items: [ActionMenuItem.remove(widget.onRemove)],
-            ),
-          );
-        }
-
-        final data = snapshot.data!;
-        final seriesTitle = data['name'] ?? 'Unknown Title';
-        final posterUrl = posterUrlOf(data);
-
-        final nextEpisode = data['next_episode_to_air'];
-        final lastEpisode = data['last_episode_to_air'];
-
-        Widget subtitleWidget;
-        final theme = Theme.of(context).textTheme;
-
-        if (info != null) {
-          subtitleWidget = _statusLines(
-            seriesStatusLine(info, seriesTitle),
-            theme,
-          );
-        } else if (infoState.status == LoadStatus.loading) {
-          subtitleWidget = Skeletonizer(
-            child: _statusLines((
-              label: placeholderText(2),
-              value: placeholderText(3),
-            ), theme),
-          );
-        } else if (nextEpisode != null) {
-          final s = nextEpisode['season_number'];
-          final e = nextEpisode['episode_number'];
-          final date = nextEpisode['air_date'];
-          subtitleWidget = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Next Episode:', style: theme.labelMedium),
-              Text('S${s}E$e · $date', style: theme.bodyMedium),
-            ],
-          );
-        } else if (lastEpisode != null) {
-          final s = lastEpisode['season_number'];
-          final e = lastEpisode['episode_number'];
-          final date = lastEpisode['air_date'];
-          subtitleWidget = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Last Episode:', style: theme.labelMedium),
-              Text('S${s}E$e · $date', style: theme.bodyMedium),
-            ],
-          );
-        } else {
-          subtitleWidget = Text(
-            'No upcoming episodes',
-            style: theme.bodyMedium,
-          );
-        }
-
-        return MediaCard(
-          title: seriesTitle,
-          subtitleWidget: subtitleWidget,
-          posterUrl: posterUrl,
-          trailing: SeriesCardMenu(
-            seriesId: widget.seriesId,
-            repository: RepositoryScope.of(context),
-            onRemove: widget.onRemove,
-            watch: () => PublicDocuments().seriesEpisodes(widget.seriesId),
+  Widget _buildCard(
+    BuildContext context,
+    Map<String, dynamic> data,
+    Loaded<SeriesInfo> infoState,
+  ) {
+    final title = data['name'] ?? 'Unknown Title';
+    return MediaCard(
+      title: title,
+      subtitleWidget: _buildSubtitle(context, data, title, infoState),
+      posterUrl: posterUrlOf(data),
+      trailing: SeriesCardMenu(
+        seriesId: seriesId,
+        repository: RepositoryScope.of(context),
+        onRemove: onRemove,
+        watch: () => PublicDocuments().seriesEpisodes(seriesId),
+      ),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => SeriesDetailPage(seriesId: seriesId),
           ),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    SeriesDetailPage(seriesId: widget.seriesId),
-              ),
-            );
-          },
         );
       },
     );

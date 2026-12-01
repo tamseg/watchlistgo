@@ -6,8 +6,11 @@ import 'card_highlight.dart';
 import 'scrolling_text.dart';
 import 'skeleton.dart';
 
-class _PlaceholderLines extends StatelessWidget {
-  const _PlaceholderLines();
+class StatusLines extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const StatusLines({required this.label, required this.value, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -16,8 +19,8 @@ class _PlaceholderLines extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(placeholderText(2), style: theme.labelMedium),
-        Text(placeholderText(3), style: theme.bodyMedium),
+        Text(label, style: theme.labelMedium, overflow: TextOverflow.ellipsis),
+        Text(value, style: theme.bodyMedium, overflow: TextOverflow.ellipsis),
       ],
     );
   }
@@ -44,7 +47,10 @@ class MediaCard extends StatefulWidget {
   static Widget skeleton() => Skeletonizer(
     child: MediaCard(
       title: placeholderText(2),
-      subtitleWidget: const _PlaceholderLines(),
+      subtitleWidget: StatusLines(
+        label: placeholderText(2),
+        value: placeholderText(3),
+      ),
     ),
   );
 
