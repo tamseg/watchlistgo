@@ -1,16 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const { linkCandidates, pickLinkedShows } = require('../tv/link');
 const { releasedEpisodes, tmdbReleasedEpisodes } = require('../tv/derive');
+const { loadFixture } = require('./helpers');
 
-const fixture = name =>
-  JSON.parse(
-    fs.readFileSync(path.join(__dirname, 'fixtures', `${name}.json`), 'utf8'),
-  );
-
-const full = fixture(30984);
+const full = loadFixture(30984);
 const bleach = { ...full, shows: full.shows.filter(s => s.show.id === 1905) };
 const linked = full.shows.find(s => s.show.id === 80375);
 const now = new Date(bleach.fetchedAt);

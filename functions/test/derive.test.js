@@ -9,14 +9,10 @@ const {
   diffNotifications,
   seasonLabel,
 } = require('../tv/derive');
-
-function fixture(name) {
-  const file = path.join(__dirname, 'fixtures', `${name}.json`);
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
-}
+const { FIXTURE_DIR, loadFixture } = require('./helpers');
 
 function derive(name, onlyTvmazeId) {
-  const f = fixture(name);
+  const f = loadFixture(name);
   return deriveSeriesInfo({
     details: f.details,
     shows: f.shows.filter(s => !onlyTvmazeId || s.show.id === onlyTvmazeId),
@@ -273,7 +269,7 @@ test('an upcoming OVA or special in the sequel chain is announced', () => {
 });
 
 test('linked shows list their episodes oldest show first', () => {
-  const list = seriesEpisodes(fixture(30984));
+  const list = seriesEpisodes(loadFixture(30984));
   assert.deepEqual(
     list.shows.map(s => s.tvmazeId),
     [1905, 80375],
@@ -284,7 +280,7 @@ test('linked shows list their episodes oldest show first', () => {
 });
 
 test('the episode list keeps specials and every episode ID once', () => {
-  const f = fixture(30984);
+  const f = loadFixture(30984);
   const list = seriesEpisodes(f);
   const total = f.shows.reduce((sum, s) => sum + s.episodes.length, 0);
   assert.equal(list.episodes.length, total);
@@ -294,15 +290,14 @@ test('the episode list keeps specials and every episode ID once', () => {
 });
 
 test('every saved episode list fits in one Firestore document', () => {
-  const dir = path.join(__dirname, 'fixtures');
-  for (const file of fs.readdirSync(dir)) {
-    const list = seriesEpisodes(fixture(path.basename(file, '.json')));
+  for (const file of fs.readdirSync(FIXTURE_DIR)) {
+    const list = seriesEpisodes(loadFixture(path.basename(file, '.json')));
     assert.ok(JSON.stringify(list).length < 500 * 1024, file);
   }
 });
 
 test('regular episodes come in season order, then specials by air date', () => {
-  const { episodes } = seriesEpisodes(fixture(30984));
+  const { episodes } = seriesEpisodes(loadFixture(30984));
   for (const show of [1905, 80375]) {
     const own = episodes.filter(e => e.show === show);
     const firstSpecial = own.findIndex(e => e.type !== 'regular');
