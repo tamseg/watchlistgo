@@ -1,7 +1,8 @@
 const { Timestamp } = require('firebase-admin/firestore');
-const { seriesFollowerFids, sendPush } = require('./push');
+const { seriesFollowerFids, pushAndLog } = require('./push');
+const { DAY } = require('./time');
 
-const STALE_AFTER = 24 * 3600 * 1000;
+const STALE_AFTER = DAY;
 
 function releaseMessage(episodes) {
   if (episodes.length > 1) return `${episodes.length} new episodes are out now`;
@@ -45,7 +46,7 @@ async function releaseEpisodes({ db, now = new Date(), log = console.log }) {
     try {
       const info = (await db.doc(`seriesInfo/${push.tmdbId}`).get()).data();
       const fids = await seriesFollowerFids(db, push.tmdbId);
-      const sent = await sendPush({
+      await pushAndLog({
         db,
         fids,
         title: `📺 ${info?.name ?? 'New episode'}`,
@@ -53,11 +54,10 @@ async function releaseEpisodes({ db, now = new Date(), log = console.log }) {
         type: 'tv',
         id: push.tmdbId,
         imagePath: info?.backdropPath,
+        label: info?.name ?? push.tmdbId,
+        log,
       });
       done.push(...push.ids);
-      log(
-        `${info?.name ?? push.tmdbId}: ${push.body} (${sent}/${fids.length})`,
-      );
     } catch (e) {
       log(`Failed to announce releases of ${push.tmdbId}: ${e.message}`);
     }

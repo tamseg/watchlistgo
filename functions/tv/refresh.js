@@ -1,9 +1,10 @@
 const { FieldValue } = require('firebase-admin/firestore');
 const { tvmaze } = require('./providers');
 const { resolveSeries, prefetchAnilistChains } = require('./resolve');
-const { seriesFollowerFids, sendPush } = require('./push');
+const { seriesFollowerFids, pushAndLog } = require('./push');
 const { isFollowing, followedSeriesIds } = require('./followers');
 const { takeQuota } = require('./quota');
+const { HOUR, DAY, olderThan, isoDay } = require('./time');
 const {
   deriveSeriesInfo,
   seriesEpisodes,
@@ -12,14 +13,10 @@ const {
   diffNotifications,
 } = require('./derive');
 
-const HOUR = 3600 * 1000;
-const FULL_REFRESH_AGE = 7 * 24 * HOUR;
+const FULL_REFRESH_AGE = 7 * DAY;
 const ANILIST_REFRESH_AGE = 20 * HOUR;
-const REQUESTED_FOR = 30 * 24 * HOUR;
+const REQUESTED_FOR = 30 * DAY;
 const READ_BATCH = 300;
-
-const toDate = value => (value?.toDate ? value.toDate() : (value ?? null));
-const olderThan = (value, ms, now) => !value || now - toDate(value) > ms;
 
 function anilistDue(prev, now) {
   if (!prev) return true;
@@ -30,7 +27,7 @@ function anilistDue(prev, now) {
 
 function refreshDue(prev, updatedIds, now) {
   if (!prev) return true;
-  const today = now.toISOString().slice(0, 10);
+  const today = isoDay(now);
   if (prev.mappingWarning || !('backdropPath' in prev)) return true;
   if (!prev.episodesSavedAt) return true;
   if (prev.tvmazeIds?.some(id => updatedIds.has(String(id)))) return true;
@@ -141,7 +138,7 @@ async function notifyFollowers(db, notifications, log) {
   for (const n of notifications) {
     try {
       const fids = await seriesFollowerFids(db, n.tmdbId);
-      const sent = await sendPush({
+      await pushAndLog({
         db,
         fids,
         title: `📺 ${n.title}`,
@@ -149,8 +146,9 @@ async function notifyFollowers(db, notifications, log) {
         type: 'tv',
         id: n.tmdbId,
         imagePath: n.backdropPath,
+        label: n.title,
+        log,
       });
-      log(`${n.title}: ${n.body} (${sent}/${fids.length})`);
     } catch (e) {
       log(`Failed to notify ${n.title}: ${e.message}`);
     }

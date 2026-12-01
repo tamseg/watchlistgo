@@ -1,5 +1,6 @@
 const { tmdb } = require('./tv/providers');
-const { followerFids, sendPush } = require('./tv/push');
+const { followerFids, pushAndLog } = require('./tv/push');
+const { isoDay } = require('./tv/time');
 
 const onWatchlist = data => data.status === 'watchlist';
 
@@ -19,7 +20,7 @@ async function notifyMovieReleases({
   now = new Date(),
   log = console.log,
 }) {
-  const today = now.toISOString().slice(0, 10);
+  const today = isoDay(now);
   const ids = await watchlistMovieIds(db);
   for (const id of ids) {
     try {
@@ -30,7 +31,7 @@ async function notifyMovieReleases({
       if (movie?.release_date !== today) continue;
 
       const fids = await followerFids(db, 'movies', id, onWatchlist);
-      const sent = await sendPush({
+      await pushAndLog({
         db,
         fids,
         title: `🎬 ${movie.title}`,
@@ -38,9 +39,11 @@ async function notifyMovieReleases({
         type: 'movie',
         id,
         imagePath: movie.backdrop_path,
+        label: movie.title,
+        logBody: 'released',
+        log,
       });
       await stateRef.set({ notifiedRelease: true }, { merge: true });
-      log(`${movie.title}: released (${sent}/${fids.length})`);
     } catch (e) {
       log(`Failed to check movie ${id}: ${e.message}`);
     }

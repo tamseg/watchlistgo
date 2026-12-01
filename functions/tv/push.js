@@ -75,7 +75,14 @@ async function sendPush(
   return sent;
 }
 
+async function pushAndLog({ label, logBody, log, ...push }) {
+  const sent = await sendPush(push);
+  log(`${label}: ${logBody ?? push.body} (${sent}/${push.fids.length})`);
+  return sent;
+}
+
 module.exports = {
+  pushAndLog,
   followerFids,
   seriesFollowerFids,
   notDropped,

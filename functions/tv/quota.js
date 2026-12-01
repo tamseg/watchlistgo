@@ -1,4 +1,5 @@
-const HOUR = 3600 * 1000;
+const { HOUR } = require('./time');
+
 const HOURLY_NEW_SHOWS = 200;
 
 function grantQuota(stored, wanted, now) {

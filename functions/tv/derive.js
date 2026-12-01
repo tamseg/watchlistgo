@@ -1,3 +1,5 @@
+const { isoDay } = require('./time');
+
 const PRECISION_RANK = { year: 1, month: 2, day: 3 };
 const SEASON_FORMATS = new Set(['TV', 'TV_SHORT', 'ONA', null, undefined]);
 const EXTRA_KINDS = { MOVIE: 'movie', OVA: 'ova', SPECIAL: 'special' };
@@ -50,14 +52,16 @@ const isFilm = e =>
   (e.runtime ?? 0) >= FILM_MIN_RUNTIME ||
   /\b(movie|film)\b/i.test(e.name ?? '');
 
-function releasedEpisodes(episodes, now) {
+function airedBy(now) {
   const nowIso = now.toISOString();
-  const today = nowIso.slice(0, 10);
-  return episodes.filter(
-    e =>
-      e.type === 'regular' &&
-      (e.airstamp ? e.airstamp <= nowIso : !!e.airdate && e.airdate <= today),
-  ).length;
+  const today = isoDay(now);
+  return e =>
+    e.airstamp ? e.airstamp <= nowIso : !!e.airdate && e.airdate <= today;
+}
+
+function releasedEpisodes(episodes, now) {
+  const aired = airedBy(now);
+  return episodes.filter(e => e.type === 'regular' && aired(e)).length;
 }
 
 const byPremiere = shows =>
@@ -96,11 +100,9 @@ function seriesEpisodes({ details, shows }) {
 }
 
 function deriveSeriesInfo({ details, shows, anilist, now }) {
-  const nowIso = now.toISOString();
-  const today = nowIso.slice(0, 10);
+  const today = isoDay(now);
   const when = e => e.airstamp ?? e.airdate ?? null;
-  const aired = e =>
-    e.airstamp ? e.airstamp <= nowIso : !!e.airdate && e.airdate <= today;
+  const aired = airedBy(now);
 
   const ordered = byPremiere(shows);
   const primary = ordered.at(-1);

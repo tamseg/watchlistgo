@@ -2,9 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validIds, changedSince } = require('../tv/request');
 const { grantQuota, HOURLY_NEW_SHOWS } = require('../tv/quota');
+const { HOUR } = require('../tv/time');
 
 const now = new Date('2026-11-26T12:30:00Z');
-const thisHour = Math.floor(now.getTime() / 3600000);
+const thisHour = Math.floor(now.getTime() / HOUR);
 
 test('only positive whole numbers are accepted, once each', () => {
   assert.deepEqual(validIds([1, 2, 2, -3, 0, 1.5, '4', null]), [1, 2]);

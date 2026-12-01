@@ -2,7 +2,8 @@ const { resolveNewFollow, refreshDue, anilistDue } = require('./refresh');
 const { takeQuota } = require('./quota');
 const { tvmaze } = require('./providers');
 
-const HOUR = 3600 * 1000;
+const { HOUR, toDate } = require('./time');
+
 const MAX_IDS = 500;
 const MAX_NEW_PER_CALL = 10;
 const REQUEST_REFRESH_AGE = 20 * HOUR;
@@ -14,7 +15,7 @@ function validIds(value) {
 }
 
 function changedSince(prev, shows) {
-  const refreshed = prev?.refreshedAt?.toDate?.() ?? prev?.refreshedAt;
+  const refreshed = toDate(prev?.refreshedAt);
   if (!(refreshed instanceof Date)) return new Set();
   return new Set(
     shows
