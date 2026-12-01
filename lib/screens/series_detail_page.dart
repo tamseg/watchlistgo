@@ -14,6 +14,7 @@ import '../widgets/detail_page_future.dart';
 import '../widgets/episode_list.dart';
 import '../widgets/loaded_builder.dart';
 import '../widgets/logo_widget.dart';
+import '../widgets/overview_section.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import '../widgets/tmdb_preload.dart';
 import '../widgets/repository_scope.dart';
@@ -311,8 +312,6 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   }
 
   Widget _buildOverview(Map<String, dynamic> data, {required bool heading}) {
-    final overview = data['overview'] ?? 'No description available.';
-    final genres = genresOf(data);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
@@ -321,20 +320,12 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
           if (heading) ...[
             const Divider(height: 16),
             const SizedBox(height: 16),
-            const Text(
-              'Overview',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
           ],
-          if (genres.isNotEmpty) ...[
-            Text(
-              'Genres: ${genres.join(', ')}',
-              style: TextStyle(color: context.colors.secondaryText),
-            ),
-            const SizedBox(height: 12),
-          ],
-          Text(overview, style: const TextStyle(fontSize: 16, height: 1.5)),
+          OverviewSection(
+            overview: data['overview'] ?? 'No description available.',
+            genres: genresOf(data),
+            heading: heading,
+          ),
         ],
       ),
     );

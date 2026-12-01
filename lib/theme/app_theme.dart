@@ -21,6 +21,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color cardBorder;
   final Color litCardBorder;
   final Color placeholder;
+  final Color chipFill;
   final Color skeletonBase;
   final Color skeletonHighlight;
   final Color scrolledUnderShadow;
@@ -52,6 +53,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.cardBorder,
     required this.litCardBorder,
     required this.placeholder,
+    required this.chipFill,
     required this.skeletonBase,
     required this.skeletonHighlight,
     required this.scrolledUnderShadow,
@@ -92,6 +94,7 @@ class AppColors extends ThemeExtension<AppColors> {
     cardBorder: Colors.transparent,
     litCardBorder: Color(0xCC4DB8FF),
     placeholder: Color(0xFFE0E0E0),
+    chipFill: Color(0xBFE6E6EB),
     skeletonBase: Color(0xFFE6E6E9),
     skeletonHighlight: Color(0xFFF4F4F6),
     scrolledUnderShadow: Color(0x66000000),
@@ -129,6 +132,7 @@ class AppColors extends ThemeExtension<AppColors> {
     cardBorder: Color(0x24A8D8FF),
     litCardBorder: Color(0xCCA8D8FF),
     placeholder: Color(0xFF2A2935),
+    chipFill: Color(0xFF201F2A),
     skeletonBase: Color(0xFF242330),
     skeletonHighlight: Color(0xFF302F3D),
     scrolledUnderShadow: Color(0xCC000000),
@@ -192,6 +196,7 @@ class AppColors extends ThemeExtension<AppColors> {
       cardBorder: c(cardBorder, other.cardBorder),
       litCardBorder: c(litCardBorder, other.litCardBorder),
       placeholder: c(placeholder, other.placeholder),
+      chipFill: c(chipFill, other.chipFill),
       skeletonBase: c(skeletonBase, other.skeletonBase),
       skeletonHighlight: c(skeletonHighlight, other.skeletonHighlight),
       scrolledUnderShadow: c(scrolledUnderShadow, other.scrolledUnderShadow),

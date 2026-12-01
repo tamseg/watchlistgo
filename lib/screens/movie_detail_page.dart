@@ -6,6 +6,7 @@ import '../widgets/detail_backdrop.dart';
 import '../widgets/detail_page_future.dart';
 import '../widgets/tmdb_preload.dart';
 import '../widgets/logo_widget.dart';
+import '../widgets/overview_section.dart';
 
 class MovieDetailPage extends StatefulWidget {
   final int movieId;
@@ -51,7 +52,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
 
   Widget _buildBody(Map<String, dynamic> data, Map<String, dynamic>? images) {
     final title = titleOf(data) ?? unknownTitle;
-    final overview = data['overview'] ?? 'No description available.';
     final backdropUrl = backdropUrlOf(data);
 
     final logoPick = LogoWidget.pickLogo(images);
@@ -62,7 +62,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       DateTime.now(),
     ).value;
     final runtime = data['runtime']?.toString() ?? 'N/A';
-    final genres = genresOf(data);
     final metaIcon = context.colors.mutedIcon;
 
     return SingleChildScrollView(
@@ -110,30 +109,9 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Overview',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                if (genres.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final genre in genres)
-                        Chip(
-                          label: Text(genre),
-                          labelStyle: const TextStyle(fontSize: 12),
-                          padding: EdgeInsets.zero,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                  overview,
-                  style: const TextStyle(fontSize: 16, height: 1.5),
+                OverviewSection(
+                  overview: data['overview'] ?? 'No description available.',
+                  genres: genresOf(data),
                 ),
                 const SizedBox(height: 32),
               ],
