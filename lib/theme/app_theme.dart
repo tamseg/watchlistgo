@@ -147,7 +147,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   BoxDecoration cardDecoration({bool lit = false}) => BoxDecoration(
     color: surface,
-    borderRadius: BorderRadius.circular(12.0),
+    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
     border: Border.all(color: lit ? litCardBorder : cardBorder),
     boxShadow: [lit ? litCardShadow : cardShadow],
   );
@@ -227,8 +227,12 @@ class AppTheme {
   }
 
   static const double floatingSideMargin = 6.0;
+  static const double cardRadius = 12.0;
   static const double scrolledUnderElevation = 3.0;
   static const Color ratingStarColor = Colors.amber;
+
+  static double listBottomPadding(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom + 16.0;
 
   static ThemeData get lightTheme => _build(Brightness.light, AppColors.light);
 

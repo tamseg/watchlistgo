@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/custom_snackbar.dart';
-import 'movie_detail_page.dart';
-import 'series_detail_page.dart';
+import '../widgets/empty_state.dart';
+import 'detail_navigation.dart';
 import '../widgets/media_card.dart';
 import '../widgets/tmdb_preload.dart';
 
@@ -108,7 +108,7 @@ class SearchPageState extends State<SearchPage> {
   void _addItem(Map<String, dynamic> item) {
     final id = item['id'] as int;
     final mediaType = item['media_type'] as String;
-    final title = (mediaType == 'tv' ? item['name'] : item['title']) as String?;
+    final title = titleOf(item);
     final typeLabel = mediaType == 'tv' ? 'Series' : 'Movies';
 
     if (mediaType == 'tv') {
@@ -119,7 +119,10 @@ class SearchPageState extends State<SearchPage> {
 
     setState(() {});
 
-    showCustomSnackBar(context, 'Added "${title ?? 'Unknown'}" to $typeLabel');
+    showCustomSnackBar(
+      context,
+      'Added "${title ?? unknownTitle}" to $typeLabel',
+    );
   }
 
   @override
@@ -146,7 +149,7 @@ class SearchPageState extends State<SearchPage> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12.0),
+                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                 border: !_searchFocusNode.hasFocus
                     ? Border.all(color: colors.outline, width: 1.0)
                     : null,
@@ -190,11 +193,11 @@ class SearchPageState extends State<SearchPage> {
                         )
                       : null,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.0),
+                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                     borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.0),
+                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                     borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -226,26 +229,8 @@ class SearchPageState extends State<SearchPage> {
     left: 14.0,
     right: 14.0,
     top: 130.0,
-    bottom: MediaQuery.paddingOf(context).bottom + 16.0,
+    bottom: AppTheme.listBottomPadding(context),
   );
-
-  Widget _buildMessage(IconData icon, String text) {
-    final color = context.colors.mutedIcon;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 64, color: color.withValues(alpha: 0.7)),
-          const SizedBox(height: 16),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: color),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildBody() {
     if (_isLoading) {
@@ -261,14 +246,17 @@ class SearchPageState extends State<SearchPage> {
     }
 
     if (!_hasSearched) {
-      return _buildMessage(
-        Icons.search,
-        'Search for movies & series\nto add to your watchlist',
+      return const EmptyState(
+        icon: Icons.search,
+        lines: ['Search for movies & series', 'to add to your watchlist'],
       );
     }
 
     if (_results.isEmpty) {
-      return _buildMessage(Icons.search_off, 'No results found');
+      return const EmptyState(
+        icon: Icons.search_off,
+        lines: ['No results found'],
+      );
     }
 
     return ListView.builder(
@@ -303,11 +291,6 @@ class _SearchResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mediaType = item['media_type'] as String;
-    final title = mediaType == 'tv'
-        ? (item['name'] ?? 'Unknown Title')
-        : (item['title'] ?? 'Unknown Title');
-    final posterUrl = posterUrlOf(item);
-
     final dateStr = mediaType == 'tv'
         ? item['first_air_date']
         : item['release_date'];
@@ -315,25 +298,16 @@ class _SearchResultCard extends StatelessWidget {
         ? dateStr.toString().substring(0, 4)
         : 'N/A';
 
-    final rating = item['vote_average'];
-    final ratingStr = rating != null ? rating.toStringAsFixed(1) : 'N/A';
-
     final typeLabel = mediaType == 'tv' ? 'Series' : 'Movie';
     final colors = context.colors;
     final tagColor = mediaType == 'tv' ? colors.seriesTag : colors.movieTag;
     final metaStyle = TextStyle(fontSize: 13, color: colors.secondaryText);
 
     return MediaCard(
-      title: title,
-      posterUrl: posterUrl,
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => mediaType == 'tv'
-              ? SeriesDetailPage(seriesId: item['id'], cache: isAdded)
-              : MovieDetailPage(movieId: item['id'], cache: isAdded),
-        ),
-      ),
+      title: titleOf(item) ?? unknownTitle,
+      posterUrl: posterUrlOf(item),
+      onTap: () =>
+          openDetailPage(context, mediaType, item['id'], cache: isAdded),
       subtitleWidget: Row(
         children: [
           Container(
@@ -356,7 +330,7 @@ class _SearchResultCard extends StatelessWidget {
           const SizedBox(width: 6),
           const Icon(Icons.star, size: 14, color: AppTheme.ratingStarColor),
           const SizedBox(width: 2),
-          Text(ratingStr, style: metaStyle),
+          Text(ratingOf(item), style: metaStyle),
         ],
       ),
       trailing: isAdded

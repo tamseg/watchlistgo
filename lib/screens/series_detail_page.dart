@@ -105,7 +105,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   }
 
   Widget _buildPage(Map<String, dynamic> data, Map<String, dynamic>? images) {
-    final title = data['name'] as String? ?? 'Unknown';
+    final title = titleOf(data) ?? unknownTitle;
     final backdropUrl = backdropUrlOf(data);
     final pageColor = Theme.of(context).scaffoldBackgroundColor;
     final colors = context.colors;
@@ -267,7 +267,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   }
 
   Widget _buildSummary(Map<String, dynamic> data) {
-    final rating = data['vote_average']?.toStringAsFixed(1) ?? 'N/A';
+    final rating = ratingOf(data);
     final premiere = premiereLine(
       data['first_air_date'] as String?,
       DateTime.now(),

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/media_card.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/top_inset_bar.dart';
 import '../widgets/view_selector.dart';
 
 const double _expandedHeaderHeight = 92.0;
@@ -76,22 +78,6 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
   WatchlistView<T>? get _view =>
       widget.views.isEmpty ? null : widget.views[_selectedView];
 
-  Widget _buildEmptyState(List<String> lines) {
-    final color = context.colors.mutedIcon;
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(widget.emptyIcon, size: 64, color: color.withValues(alpha: 0.5)),
-          for (final line in lines) ...[
-            const SizedBox(height: 8),
-            Text(line, style: TextStyle(color: color, fontSize: 16)),
-          ],
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final pageColor = Theme.of(context).scaffoldBackgroundColor;
@@ -105,7 +91,7 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
       14.0,
       8.0,
       14.0,
-      MediaQuery.paddingOf(context).bottom + 16.0,
+      AppTheme.listBottomPadding(context),
     );
 
     final Widget content;
@@ -127,15 +113,18 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
     } else if (widget.items.isEmpty) {
       content = SliverFillRemaining(
         hasScrollBody: false,
-        child: _buildEmptyState([
-          'Your ${widget.emptyLabel} watchlist is empty.',
-          'Go to Search to find your favorites!',
-        ]),
+        child: EmptyState(
+          icon: widget.emptyIcon,
+          lines: [
+            'Your ${widget.emptyLabel} watchlist is empty.',
+            'Go to Search to find your favorites!',
+          ],
+        ),
       );
     } else if (visible.isEmpty) {
       content = SliverFillRemaining(
         hasScrollBody: false,
-        child: _buildEmptyState([view!.emptyMessage]),
+        child: EmptyState(icon: widget.emptyIcon, lines: [view!.emptyMessage]),
       );
     } else {
       content = SliverPadding(
@@ -147,13 +136,7 @@ class _WatchlistPageState<T> extends State<WatchlistPage<T>> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 0,
-        backgroundColor: pageColor,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
+      appBar: const TopInsetBar(),
       body: NotificationListener<ScrollUpdateNotification>(
         onNotification: (notification) {
           final under =

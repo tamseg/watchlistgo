@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cloud_backup_card.dart';
+import '../widgets/top_inset_bar.dart';
 import '../services/watchlist_repository.dart';
 import 'actions_page.dart';
 import 'stats_page.dart';
@@ -64,19 +65,13 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        toolbarHeight: 0,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
+      appBar: const TopInsetBar(),
       body: SingleChildScrollView(
         padding: EdgeInsets.only(
           left: 24.0,
           right: 24.0,
           top: 48.0,
-          bottom: MediaQuery.paddingOf(context).bottom + 16.0,
+          bottom: AppTheme.listBottomPadding(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

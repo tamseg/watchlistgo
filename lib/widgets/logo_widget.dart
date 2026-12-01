@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:palette_generator/palette_generator.dart';
 import '../theme/app_theme.dart';
 import 'skeleton.dart';
+import 'tmdb_preload.dart';
 
 class LogoWidget extends StatefulWidget {
   final String logoUrl;
@@ -52,8 +53,7 @@ class LogoWidget extends StatefulWidget {
 
     final path = pick['file_path'] as String;
     final isSvg = path.toLowerCase().endsWith('.svg');
-    final size = isSvg ? 'original' : 'w500';
-    final url = 'https://image.tmdb.org/t/p/$size$path';
+    final url = tmdbImageUrl(path, isSvg ? 'original' : 'w500')!;
     return (url, isSvg);
   }
 

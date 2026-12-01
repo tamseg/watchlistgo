@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/movie_status.dart';
-import '../screens/movie_detail_page.dart';
+import '../screens/detail_navigation.dart';
 import '../theme/app_theme.dart';
 import 'action_menu.dart';
 import 'media_card.dart';
@@ -60,21 +60,14 @@ class MovieCard extends StatelessWidget {
           DateTime.now(),
         );
         return MediaCard(
-          title: data['title'] ?? 'Unknown Title',
+          title: titleOf(data) ?? unknownTitle,
           subtitleWidget: StatusLines(
             label: release.label,
             value: release.value,
           ),
           posterUrl: posterUrlOf(data),
           trailing: _buildTrailing(context),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MovieDetailPage(movieId: movieId),
-              ),
-            );
-          },
+          onTap: () => openDetailPage(context, 'movie', movieId),
         );
       },
     );

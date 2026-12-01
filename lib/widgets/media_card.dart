@@ -96,7 +96,7 @@ class _MediaCardState extends State<MediaCard> {
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(12.0),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           child: Row(

@@ -50,13 +50,13 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
   }
 
   Widget _buildBody(Map<String, dynamic> data, Map<String, dynamic>? images) {
-    final title = data['title'] ?? 'Unknown';
+    final title = titleOf(data) ?? unknownTitle;
     final overview = data['overview'] ?? 'No description available.';
     final backdropUrl = backdropUrlOf(data);
 
     final logoPick = LogoWidget.pickLogo(images);
 
-    final rating = data['vote_average']?.toStringAsFixed(1) ?? 'N/A';
+    final rating = ratingOf(data);
     final releaseDate = premiereLine(
       data['release_date'] as String?,
       DateTime.now(),

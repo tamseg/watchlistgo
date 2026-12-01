@@ -4,7 +4,7 @@ import '../models/series_status.dart';
 import '../models/series_info.dart';
 import '../services/public_documents.dart';
 import 'loaded_builder.dart';
-import '../screens/series_detail_page.dart';
+import '../screens/detail_navigation.dart';
 import 'media_card.dart';
 import 'series_status_scope.dart';
 import 'tmdb_card_loader.dart';
@@ -75,7 +75,7 @@ class SeriesCard extends StatelessWidget {
     Map<String, dynamic> data,
     Loaded<SeriesInfo> infoState,
   ) {
-    final title = data['name'] ?? 'Unknown Title';
+    final title = titleOf(data) ?? unknownTitle;
     return MediaCard(
       title: title,
       subtitleWidget: _buildSubtitle(context, data, title, infoState),
@@ -86,14 +86,7 @@ class SeriesCard extends StatelessWidget {
         onRemove: onRemove,
         watch: () => PublicDocuments().seriesEpisodes(seriesId),
       ),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => SeriesDetailPage(seriesId: seriesId),
-          ),
-        );
-      },
+      onTap: () => openDetailPage(context, 'tv', seriesId),
     );
   }
 }

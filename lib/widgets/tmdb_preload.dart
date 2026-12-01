@@ -5,15 +5,22 @@ import 'logo_widget.dart';
 import 'skeleton.dart';
 
 const _imageBase = 'https://image.tmdb.org/t/p';
+const unknownTitle = 'Unknown title';
 
-String? _imageUrl(Object? path, String size) =>
+String? tmdbImageUrl(Object? path, String size) =>
     path == null ? null : '$_imageBase/$size$path';
 
 String? backdropUrlOf(Map<String, dynamic> details) =>
-    _imageUrl(details['backdrop_path'], 'w1280');
+    tmdbImageUrl(details['backdrop_path'], 'w1280');
 
 String? posterUrlOf(Map<String, dynamic> details) =>
-    _imageUrl(details['poster_path'], 'w200');
+    tmdbImageUrl(details['poster_path'], 'w200');
+
+String? titleOf(Map<String, dynamic> details) =>
+    (details['title'] ?? details['name']) as String?;
+
+String ratingOf(Map<String, dynamic> details) =>
+    (details['vote_average'] as num?)?.toStringAsFixed(1) ?? 'N/A';
 
 List<String> genresOf(Map<String, dynamic> details) => [
   for (final genre in details['genres'] as List? ?? const [])

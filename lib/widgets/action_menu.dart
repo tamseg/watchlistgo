@@ -161,7 +161,9 @@ class _ActionMenuState extends State<ActionMenu>
                       ),
                       decoration: BoxDecoration(
                         color: context.colors.raised,
-                        borderRadius: BorderRadius.circular(12.0),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.cardRadius,
+                        ),
                         border: Border.all(
                           color: context.colors.floatingOutline,
                         ),
@@ -175,7 +177,9 @@ class _ActionMenuState extends State<ActionMenu>
                         ],
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12.0),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.cardRadius,
+                        ),
                         child: IntrinsicWidth(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
