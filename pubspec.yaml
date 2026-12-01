@@ -9,9 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_launcher_icons: ^0.13.1
 
-  cupertino_icons: ^1.0.8
   http: ^1.6.0
   cached_network_image: ^3.4.1
   shared_preferences: ^2.5.4
@@ -24,7 +22,6 @@ dependencies:
   firebase_messaging: 17.1.0
   flutter_local_notifications: ^20.1.0
   flutter_cache_manager: ^3.4.1
-  custom_pop_up_menu: ^1.2.4
   flutter_svg: ^2.2.4
   palette_generator: ^0.3.3+7
 
@@ -39,6 +36,7 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
   shared_preferences_platform_interface: ^2.4.2
 
 flutter:
