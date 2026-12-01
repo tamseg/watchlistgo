@@ -230,18 +230,6 @@ class AppTheme {
   static const double scrolledUnderElevation = 3.0;
   static const Color ratingStarColor = Colors.amber;
 
-  static const LinearGradient primaryGradient = LinearGradient(
-    begin: Alignment(-0.5, -3.0),
-    end: Alignment(0.5, 3.0),
-    colors: [
-      Color(0xFF4acbde),
-      Color(0xFF429ae0),
-      Color(0xFF5488e6),
-      Color(0xFF7d6dec),
-    ],
-    stops: [0.10, 0.40, 0.60, 0.9],
-  );
-
   static ThemeData get lightTheme => _build(Brightness.light, AppColors.light);
 
   static ThemeData get darkTheme => _build(Brightness.dark, AppColors.dark);
@@ -293,14 +281,6 @@ class AppTheme {
 
   // ─── Layout Constants ────────────────────────────────────────────
 
-  static const double appBarBottomHeight = 80.0;
-  static const EdgeInsets appBarBottomPadding = EdgeInsets.only(
-    top: 28.0,
-    bottom: 12.0,
-  );
-  static const double tabContainerHeight = 40.0;
-  static const double tabContainerWidth = 250.0;
-  static const EdgeInsets tabIndicatorPadding = EdgeInsets.all(4.0);
   static const double detailLogoHeight = 60.0;
   static const double detailLogoMaxWidthFactor =
       0.55; // fraction of screen width

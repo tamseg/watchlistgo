@@ -63,15 +63,10 @@ void main() async {
   final themeController = ThemeController(prefs);
 
   runApp(
-    // ListenableBuilder(
-      // listenable: themeController,
-      // builder: (context, child) {
-        WatchlistGo(
-          repository: repository,
-          statusTracker: SeriesStatusTracker(repository: repository),
-          themeController: themeController,
-        ),
-      // },
-    // ),
+    WatchlistGo(
+      repository: repository,
+      statusTracker: SeriesStatusTracker(repository: repository),
+      themeController: themeController,
+    ),
   );
 }
