@@ -23,7 +23,7 @@ exports.refreshSeries = functions.scheduler.onSchedule(
     memory: '256MiB',
   },
   async () => {
-    await refreshSeries({ db: getFirestore(), dryRun: false });
+    await refreshSeries({ db: getFirestore() });
   },
 );
 

@@ -219,7 +219,6 @@ async function resolveSeries(
 
 module.exports = {
   resolveSeries,
-  isAnime,
   prefetchAnilist,
   prefetchAnilistChains,
   fetchAnilistSequels,

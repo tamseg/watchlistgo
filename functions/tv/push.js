@@ -8,7 +8,7 @@ const UNREGISTERED = new Set([
   'messaging/registration-token-not-registered',
 ]);
 
-async function followerFids(db, kind, tmdbId, include = () => true) {
+async function followerFids(db, kind, tmdbId, include) {
   const snap = await db
     .collectionGroup(kind)
     .where('tmdbId', '==', tmdbId)

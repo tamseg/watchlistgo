@@ -137,12 +137,8 @@ async function refreshShow({
   }));
 }
 
-async function notifyFollowers(db, notifications, { dryRun = false, log }) {
+async function notifyFollowers(db, notifications, log) {
   for (const n of notifications) {
-    if (dryRun) {
-      log(`[dry run] ${n.title}: ${n.body}`);
-      continue;
-    }
     try {
       const fids = await seriesFollowerFids(db, n.tmdbId);
       const sent = await sendPush({
@@ -185,7 +181,7 @@ async function resolveNewFollow({
     await notifyFollowers(
       db,
       await refreshShow({ db, tmdbId, prev, withAnilist, now: at }),
-      { log },
+      log,
     );
     return true;
   }
@@ -203,12 +199,7 @@ async function resolveNewFollow({
   return true;
 }
 
-async function refreshSeries({
-  db,
-  now = new Date(),
-  dryRun = true,
-  log = console.log,
-}) {
+async function refreshSeries({ db, now = new Date(), log = console.log }) {
   const ids = [
     ...new Set([
       ...(await followedSeriesIds(db)),
@@ -259,8 +250,7 @@ async function refreshSeries({
   }
 
   log(`Refreshed ${refreshed} of ${ids.length} followed series.`);
-  await notifyFollowers(db, notifications, { dryRun, log });
-  return notifications;
+  await notifyFollowers(db, notifications, log);
 }
 
 module.exports = {

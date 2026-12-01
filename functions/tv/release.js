@@ -70,4 +70,4 @@ async function releaseEpisodes({ db, now = new Date(), log = console.log }) {
   await batch.commit();
 }
 
-module.exports = { planReleases, releaseMessage, releaseEpisodes };
+module.exports = { planReleases, releaseEpisodes };

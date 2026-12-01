@@ -361,6 +361,5 @@ module.exports = {
   summarizeAnilist,
   upcomingReleases,
   diffNotifications,
-  formatDate,
   seasonLabel,
 };
